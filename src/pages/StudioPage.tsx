@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Music, Route, RotateCcw, VolumeX } from 'lucide-react'
 import { CertificateModal, ProjectGalleryModal } from '@/components/ui'
-import { CERTIFICATES_DATA, CONTACT_INFO, EXPERIENCE_TIMELINE, PROJECTS, SKILLS_DATA, type Certificate, type Project } from '@/lib/constants'
+import { CERTIFICATES_DATA, EXPERIENCE_TIMELINE, PROJECTS, type Certificate, type Project } from '@/lib/constants'
 import {
   DESK_PROJECTS,
+  TERM_DATA,
   SCREEN_PX,
   STATIONS,
   TV_PICKS,
@@ -29,7 +30,7 @@ import { startMusic, stopMusic, unlock } from '@/studio/sound'
 import { TOUR, TOUR_STEP_MS } from '@/studio/tour'
 import { GuestForm } from '@/studio/GuestForm'
 import type { Note } from '@/lib/guestbook'
-import { runCommand, type TermData } from '@/studio/terminal'
+import { runCommand } from '@/studio/terminal'
 import { StudioScene } from '@/studio/Scene'
 import { StudioPanel } from '@/studio/StudioPanel'
 
@@ -103,21 +104,7 @@ function StudioPage() {
 
   // the left monitor's terminal: real commands over the portfolio's own data
   const [command, setCommand] = useState('')
-  const termData = useMemo<TermData>(
-    () => ({
-      name: 'Adriel Walintukan',
-      about: 'Information Systems student building AI-powered web and mobile products',
-      city: CONTACT_INFO.city,
-      email: CONTACT_INFO.email,
-      availability: CONTACT_INFO.availability,
-      projects: DESK_PROJECTS.map((p) => p.title),
-      skills: SKILLS_DATA.map((s) => ({
-        category: s.category,
-        names: s.skills.map((k) => k.name),
-      })),
-    }),
-    []
-  )
+  const termData = TERM_DATA
   const typeCommand = (value: string) => {
     setCommand(value)
     terminalLog.input = value

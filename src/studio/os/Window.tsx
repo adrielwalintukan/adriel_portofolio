@@ -58,7 +58,8 @@ export function Window({ win, active, icon, children, onFocus, onClose, onMin, o
           <X className="h-3.5 w-3.5" />
         </button>
       </header>
-      <div className="min-h-0 flex-1">{children}</div>
+      {/* Lenis would swallow the wheel on the landing page: let window content scroll natively */}
+      <div data-lenis-prevent className="min-h-0 flex-1">{children}</div>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { CERTIFICATES_DATA, CONTACT_INFO, EXPERIENCE_TIMELINE, PROJECTS, SKILLS_DATA, type Project } from '../../lib/constants.ts'
 
 /** The desktop's file system, built once from the portfolio's own data: nothing here is typed in by hand. */
-export type AppId = 'explorer' | 'photos' | 'media' | 'notepad' | 'terminal' | 'browser'
+export type AppId = 'explorer' | 'photos' | 'media' | 'notepad' | 'terminal' | 'browser' | 'github' | 'ask'
 export type FileKind = 'image' | 'video' | 'youtube' | 'text' | 'link' | 'app'
 
 export type FsFile = {
@@ -30,12 +30,13 @@ export const readmeOf = (p: Project) =>
     `Technologies: ${p.technologies.join(', ')}`,
   ].join('\n')
 
-/** One project as a folder: README, screenshots, demo video and links, whichever the project has. */
+/** One project as a folder: demo first (it is the best introduction), then README, screenshots and links. */
 export const projectFolder = (p: Project): FsFolder => {
-  const children: FsNode[] = [text('README.txt', readmeOf(p), p.id)]
-  p.images.forEach((src, i) => children.push({ type: 'file', name: `screenshot-${String(i + 1).padStart(2, '0')}.webp`, kind: 'image', src, projectId: p.id }))
+  const children: FsNode[] = []
   if (p.video) children.push({ type: 'file', name: 'demo.mp4', kind: 'video', src: p.video, projectId: p.id })
   if (p.youtubeId) children.push({ type: 'file', name: 'demo (YouTube)', kind: 'youtube', src: p.youtubeId, projectId: p.id })
+  children.push(text('README.txt', readmeOf(p), p.id))
+  p.images.forEach((src, i) => children.push({ type: 'file', name: `screenshot-${String(i + 1).padStart(2, '0')}.webp`, kind: 'image', src, projectId: p.id }))
   if (p.liveUrl) children.push({ type: 'file', name: 'Live site.url', kind: 'link', src: p.liveUrl, projectId: p.id })
   if (p.repoUrl) children.push({ type: 'file', name: 'Repository.url', kind: 'link', src: p.repoUrl, projectId: p.id })
   return { type: 'folder', name: p.title, children, projectId: p.id }

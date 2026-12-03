@@ -1,5 +1,5 @@
-import { PROJECTS } from '@/lib/constants'
-import { PROMPT, TERM_COLORS, type TermLine } from './terminal'
+import { CONTACT_INFO, PROJECTS, SKILLS_DATA } from '@/lib/constants'
+import { PROMPT, TERM_COLORS, type TermData, type TermLine } from './terminal'
 
 /**
  * Stations of the 3D studio. Each one is a spot in the room: clicking the object (or the nav pill)
@@ -65,6 +65,20 @@ export const SCREEN_PX = { w: 960, h: 532 }
 
 /** The projects that have a folder on the monitor's desktop. */
 export const DESK_PROJECTS = PROJECTS.filter((p) => !p.inDevelopment)
+
+/** What the terminals answer with: real commands over the portfolio's own data (studio monitor and AdrielOS). */
+export const TERM_DATA: TermData = {
+  name: 'Adriel Walintukan',
+  about: 'Information Systems student building AI-powered web and mobile products',
+  city: CONTACT_INFO.city,
+  email: CONTACT_INFO.email,
+  availability: CONTACT_INFO.availability,
+  projects: DESK_PROJECTS.map((p) => p.title),
+  skills: SKILLS_DATA.map((s) => ({
+    category: s.category,
+    names: s.skills.map((k) => k.name),
+  })),
+}
 
 export interface Pose {
   eye: [number, number, number]

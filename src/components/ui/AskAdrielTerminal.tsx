@@ -21,7 +21,7 @@ const COMMANDS: Record<string, () => string> = {
     SELECTED_PROJECT_IDS.map((id) => PROJECTS.find((p) => p.id === id))
       .filter((p) => !!p)
       .map((p, i) => `  0${i + 1}  ${p.title}  [${p.category}]${p.inDevelopment ? '  (in development)' : ''}`)
-      .join('\n') + '\n  More with screenshots: scroll to Selected Work.',
+      .join('\n') + '\n  Every project, with its demo, is in AdrielOS under Selected Work.',
   skills: () => SKILLS_DATA.map((g) => `  ${g.category}: ${g.skills.map((s) => s.name).join(', ')}`).join('\n'),
   contact: () =>
     [`  Email     ${CONTACT_INFO.email}`, ...SOCIAL_LINKS.filter((s) => s.name !== 'Email').map((s) => `  ${s.name.padEnd(9)} ${s.url}`)].join('\n'),
@@ -210,7 +210,7 @@ export default function AskAdrielTerminal({ onClose }: { onClose: () => void }) 
           autoComplete="off"
           spellCheck={false}
           placeholder={busy ? 'thinking…' : 'ask something, or type help'}
-          disabled={busy}
+          readOnly={busy}
           className="min-w-0 flex-1 bg-transparent text-foreground caret-accent outline-none placeholder:text-foreground-subtle"
         />
       </form>
