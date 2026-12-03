@@ -37,8 +37,6 @@ type Props = {
   onShutdown?: () => void
   onDetails: (projectId: string) => void
   onMedia?: (kind: 'none' | 'video' | 'youtube') => void
-  /** start with File Explorer open on the Projects folder (the landing page) */
-  openProjects?: boolean
 }
 
 const APP_ICON: Record<AppId, ReactNode> = {
@@ -71,7 +69,7 @@ function DeskClock() {
   }, [])
   const { day, date, time } = deskClock(now, CONTACT_INFO.timeZone)
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[5.5%] flex flex-col items-center text-white">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[13%] flex flex-col items-center text-white">
       <p className="font-display text-[52px] font-black uppercase leading-none tracking-[0.35em] text-white/90">{day}</p>
       <p className="mt-3 font-mono text-[13px] font-semibold tracking-[0.2em] text-white/80">{date}</p>
       <p className="mt-1.5 font-mono text-[13px] font-semibold tracking-[0.2em] text-white/70">- {time} -</p>
@@ -82,12 +80,9 @@ function DeskClock() {
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')
 
 /** AdrielOS: icons, draggable windows, a taskbar and a Start menu, laid out at the screen's 960 x 532. */
-export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, onExit, onShutdown, onDetails, onMedia, openProjects }: Props) {
+export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, onExit, onShutdown, onDetails, onMedia }: Props) {
   const fs = useMemo(() => buildFs(), [])
-  const [state, setState] = useState<WinState>(() =>
-    // bottom right: the icons stay visible on the left and the clock above it
-    openProjects ? move(open(initial(), 'explorer', 'Projects', { path: ['Projects'] }, touch), 1, 376, 146) : initial()
-  )
+  const [state, setState] = useState<WinState>(initial)
   const [startOpen, setStartOpen] = useState(false)
   const [sel, setSel] = useState(0)
   // icons can be dragged anywhere on the desktop; a drag never counts as a click

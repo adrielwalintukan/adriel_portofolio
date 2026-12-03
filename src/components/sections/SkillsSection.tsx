@@ -66,7 +66,7 @@ export const SkillsSection = memo(function SkillsSection() {
 
   if (!pinned) {
     return (
-      <section id="skills" className="section-fx relative bg-background py-16 sm:py-20">
+      <section id="skills" className="section-dark section-fx relative py-16 sm:py-20">
         <span aria-hidden="true" className="section-glow" />
         <div className="section-container">
           <Heading />
@@ -81,7 +81,7 @@ export const SkillsSection = memo(function SkillsSection() {
   }
 
   return (
-    <section id="skills" className="section-fx relative bg-background">
+    <section id="skills" className="section-dark section-fx relative">
       <span aria-hidden="true" className="section-glow" />
       <div ref={ref} style={{ height: `${100 + COUNT * SEGMENT_VH}vh` }}>
         {/* mobile: compact heading + counter on top, card below (pt clears the fixed header) */}

@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { Award, FolderOpen, Monitor, X } from 'lucide-react'
+import { ArrowUpRight, Award, FolderOpen, Monitor, X } from 'lucide-react'
 import { CertificateModal, OsMonitor, ProjectGalleryModal } from '@/components/ui'
 import { CertificateList, ProjectList } from './WorkLists'
 import { CERTIFICATES_DATA, PROJECTS, type Certificate, type Project } from '@/lib/constants'
@@ -111,7 +111,6 @@ export const WorkSection = memo(function WorkSection() {
       <BootScreen />
     ) : power ? (
       <Desktop
-        openProjects
         enabled={interactive && (focused || touch) && !gallery && !listOpen && !certificate}
         touch={touch}
         paused={Boolean(gallery) || !interactive}
@@ -163,7 +162,7 @@ export const WorkSection = memo(function WorkSection() {
           </motion.div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
           {isMobile && (
             <button
               onClick={() => setFullscreen(true)}
@@ -175,18 +174,19 @@ export const WorkSection = memo(function WorkSection() {
           {/* the same content as the OS, as plain lists: for anyone who would rather not drive a desktop */}
           {(
             [
-              ['projects', 'All projects', FolderOpen, LISTED.length],
-              ['certificates', 'All certificates', Award, CERTIFICATES_DATA.length],
+              ['projects', 'See all projects', FolderOpen, LISTED.length],
+              ['certificates', 'See all certificates', Award, CERTIFICATES_DATA.length],
             ] as const
           ).map(([kind, label, Icon, count]) => (
             <button
               key={kind}
               onClick={() => setListOpen(kind)}
-              className="group inline-flex items-center gap-3 rounded-xl border border-border-hover bg-surface px-5 py-3.5 font-display text-lg font-extrabold uppercase tracking-wide text-foreground shadow-card transition-colors hover:border-accent hover:text-accent"
+              className="group inline-flex items-center gap-2.5 font-mono text-sm uppercase tracking-widest text-ink transition-colors hover:text-accent sm:text-base"
             >
               <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
-              {label}
-              <span className="rounded-md bg-background px-2 py-0.5 font-mono text-xs text-foreground-subtle">{count}</span>
+              <span className="underline decoration-accent/40 decoration-1 underline-offset-8 group-hover:decoration-accent">{label}</span>
+              <span className="text-xs text-paper-fg-muted">({count})</span>
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
             </button>
           ))}
         </div>
