@@ -91,6 +91,15 @@ export const WorkSection = memo(function WorkSection() {
   const [listOpen, setListOpen] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const monitorRef = useRef<HTMLDivElement>(null)
+  // touch mode follows the pointer, not the width: tablets and touch laptops need single-tap icons too
+  const [coarse, setCoarse] = useState(false)
+  useEffect(() => {
+    const mq = matchMedia('(pointer: coarse)')
+    const sync = () => setCoarse(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
 
   const tiltRef = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: tiltRef, offset: ['start end', 'center center'] })
@@ -199,7 +208,7 @@ export const WorkSection = memo(function WorkSection() {
             >
               {/* the whole monitor fits on screen: capped by the viewport height as well as the width */}
               <OsMonitor className="max-w-[min(1120px,calc((100svh-150px)*1.65))]">
-                {isMobile ? <div className="pointer-events-none h-full w-full">{screen(false, true)}</div> : screen(true, false)}
+                {isMobile ? <div className="pointer-events-none h-full w-full">{screen(false, true)}</div> : screen(true, coarse)}
               </OsMonitor>
             </div>
           </motion.div>
