@@ -65,7 +65,8 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName
 export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, onExit, onShutdown, onDetails, onMedia, openProjects }: Props) {
   const fs = useMemo(() => buildFs(), [])
   const [state, setState] = useState<WinState>(() =>
-    openProjects ? open(initial(), 'explorer', 'Projects', { path: ['Projects'] }, touch) : initial()
+    // placed right of the two icon columns, so the desktop's icons stay visible beside it
+    openProjects ? move(open(initial(), 'explorer', 'Projects', { path: ['Projects'] }, touch), 1, 200, 24) : initial()
   )
   const [startOpen, setStartOpen] = useState(false)
   const [sel, setSel] = useState(0)

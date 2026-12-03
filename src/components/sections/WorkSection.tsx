@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { ArrowUpRight, List, Monitor, X } from 'lucide-react'
 import { OsMonitor, ProjectGalleryModal } from '@/components/ui'
@@ -32,8 +33,8 @@ function ProjectList({ onPick, onClose }: { onPick: (p: Project) => void; onClos
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -68,7 +69,8 @@ function ProjectList({ onPick, onClose }: { onPick: (p: Project) => void; onClos
           ))}
         </ul>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -164,10 +166,10 @@ export const WorkSection = memo(function WorkSection() {
     <section id="projects" className="section-fx relative bg-background py-16 sm:py-20 md:py-28">
       <span aria-hidden="true" className="section-glow" />
       <div className="section-container">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-6 md:mb-14">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-6 md:mb-10">
           <div>
             <p className="mb-4 font-mono text-xs uppercase tracking-widest text-accent-strong">Selected work</p>
-            <h2 className="font-display text-[clamp(3rem,8vw,7.5rem)] font-black uppercase leading-[0.85] tracking-tight text-ink">
+            <h2 className="font-display text-[clamp(2.75rem,6vw,6rem)] font-black uppercase leading-[0.85] tracking-tight text-ink">
               Built, shipped,
               <br />
               <span className="text-paper-dim">and running.</span>
@@ -195,7 +197,8 @@ export const WorkSection = memo(function WorkSection() {
               }}
               className="outline-none"
             >
-              <OsMonitor className="max-w-[1200px]">
+              {/* the whole monitor fits on screen: capped by the viewport height as well as the width */}
+              <OsMonitor className="max-w-[min(1120px,calc((100svh-150px)*1.65))]">
                 {isMobile ? <div className="pointer-events-none h-full w-full">{screen(false, true)}</div> : screen(true, false)}
               </OsMonitor>
             </div>
@@ -220,8 +223,9 @@ export const WorkSection = memo(function WorkSection() {
         </div>
       </div>
 
-      {isMobile && fullscreen && (
-        <div className="fixed inset-0 z-[80] flex flex-col bg-ink" data-lenis-prevent>
+      {/* portalled: an ancestor's containing block would otherwise clip a fixed overlay */}
+      {isMobile && fullscreen && createPortal(
+        <div className="fixed inset-0 z-[120] flex flex-col bg-ink" data-lenis-prevent>
           <div className="flex items-center justify-between px-4 py-3">
             <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.25em] text-paper">
               <Logo size={16} /> AdrielOS
@@ -236,7 +240,8 @@ export const WorkSection = memo(function WorkSection() {
               Rotate your phone for a bigger view
             </p>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {listOpen && (
