@@ -1,3 +1,14 @@
+import { PROJECTS } from './constants.ts'
+
+/** Asks the Work section's AdrielOS to open one project's folder: `detail.id` is the project id. */
+export const OS_OPEN_PROJECT_EVENT = 'os:open-project'
+
+/** The AdrielOS folder for a project (`['Projects', title]`), or null when it is not on the desktop. */
+export function folderPathOf(id: string): string[] | null {
+  const project = PROJECTS.find((p) => p.id === id && !p.inDevelopment)
+  return project ? ['Projects', project.title] : null
+}
+
 /** Fired when a scroll target sits inside the collapsed "More projects" list. */
 export const PROJECTS_EXPAND_EVENT = 'projects:expand'
 
