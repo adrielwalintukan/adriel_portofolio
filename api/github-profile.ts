@@ -61,7 +61,7 @@ export async function GET(): Promise<Response> {
     fetch(`https://api.github.com/users/${USER}/repos?per_page=30&sort=pushed`, { headers }).catch(() => null),
   ])
   if (!user?.ok || !repos?.ok) return json(502, { error: 'upstream' })
-  const profile = shapeProfile(await user.json(), await repos.json())
+  const profile = shapeProfile((await user.json()) as Record<string, unknown>, (await repos.json()) as Record<string, unknown>[])
   // cached at Vercel's edge for an hour, so visitors never spend the unauthenticated rate limit
   return json(200, profile, 'public, s-maxage=3600, stale-while-revalidate=86400')
 }

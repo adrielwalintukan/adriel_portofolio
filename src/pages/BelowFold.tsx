@@ -1,11 +1,9 @@
 import {
   AboutSection,
-  ProjectsSection,
+  WorkSection,
   ExperienceSection,
   SkillsSection,
-  GitHubActivitySection,
   NumbersSection,
-  CertificatesSection,
   ContactSection,
 } from '@/components/sections'
 
@@ -14,12 +12,10 @@ export default function BelowFold() {
   return (
     <>
       <AboutSection />
-      <ProjectsSection />
+      <WorkSection />
       <ExperienceSection />
       <SkillsSection />
-      <GitHubActivitySection />
       <NumbersSection />
-      <CertificatesSection />
       <ContactSection />
     </>
   )
