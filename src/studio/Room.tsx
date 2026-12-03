@@ -165,6 +165,7 @@ const pinToScreen = (
 /** The main monitor's desktop as seen from the room: the same wallpaper, icons and taskbar as the live one. */
 const DESK_ICON_COLORS: Record<string, string> = {
   github: '#eef2f3',
+  ask: '#7fd6b8',
   explorer: '#d9a44a',
   photos: '#8fcfc9',
   projects: '#3fb0b7',

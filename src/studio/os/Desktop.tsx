@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { FileText, Folder, Globe, Image as ImageIcon, Play, Power, TerminalSquare, Trash2 } from 'lucide-react'
+import { FileText, Folder, Globe, Image as ImageIcon, Play, Power, Sparkles, TerminalSquare, Trash2 } from 'lucide-react'
 import { FiGithub } from 'react-icons/fi'
 import { CONTACT_INFO, PROJECTS } from '../../lib/constants.ts'
 import type { TermData } from '../terminal'
@@ -11,6 +11,7 @@ import { Logo, Taskbar } from './Taskbar'
 import { Window } from './Window'
 import { activeId, close, focus, initial, minimize, move, open, retarget, toggleMax, type Win, type WinArg, type WinState } from './windows'
 import { Browser } from './apps/Browser'
+import { AskApp } from './apps/AskApp'
 import { Explorer } from './apps/Explorer'
 import { GitHub } from './apps/GitHub'
 import { MediaPlayer } from './apps/MediaPlayer'
@@ -48,12 +49,14 @@ const APP_ICON: Record<AppId, ReactNode> = {
   terminal: <TerminalSquare className="h-3.5 w-3.5" />,
   browser: <Globe className="h-3.5 w-3.5" />,
   github: <FiGithub className="h-3.5 w-3.5" />,
+  ask: <Sparkles className="h-3.5 w-3.5" />,
 }
 const ICON_ART: Record<DesktopIconId, ReactNode> = {
   explorer: <Folder className="h-8 w-8 text-[#d9a44a]" />,
   photos: <ImageIcon className="h-8 w-8 text-[#8fcfc9]" />,
   projects: <Folder className="h-8 w-8 text-[#3fb0b7]" />,
   github: <FiGithub className="h-8 w-8 text-[#eef2f3]" />,
+  ask: <Sparkles className="h-8 w-8 text-[#7fd6b8]" />,
   about: <FileText className="h-8 w-8 text-[#dbe5ea]" />,
   terminal: <TerminalSquare className="h-8 w-8 text-[#7fd6b8]" />,
   bin: <Trash2 className="h-8 w-8 text-[#a7b0bd]" />,
@@ -142,6 +145,7 @@ export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, 
     else if (id === 'photos') openApp('photos', 'Photos')
     else if (id === 'projects') openApp('explorer', 'Projects', { path: ['Projects'] })
     else if (id === 'github') openApp('github', 'GitHub')
+    else if (id === 'ask') openApp('ask', 'Ask Adriel')
     else if (id === 'about') openApp('notepad', 'about-me.txt', { path: ['about-me.txt'] })
     else if (id === 'terminal') openApp('terminal', 'Terminal')
     else openApp('explorer', 'Recycle Bin', { path: ['Recycle Bin'] })
@@ -215,6 +219,8 @@ export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, 
         return <Browser {...props} />
       case 'github':
         return <GitHub />
+      case 'ask':
+        return <AskApp {...props} />
     }
   }
 

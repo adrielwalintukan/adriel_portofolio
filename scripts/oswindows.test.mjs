@@ -88,3 +88,9 @@ test('the GitHub app opens at its own size', () => {
   assert.equal(w.w, 720)
   assert.equal(w.h, 440)
 })
+
+test('the Ask Adriel app opens at its own size', () => {
+  const w = open(initial(), 'ask', 'Ask Adriel').wins[0]
+  assert.equal(w.w, 460)
+  assert.equal(w.h, 400)
+})
