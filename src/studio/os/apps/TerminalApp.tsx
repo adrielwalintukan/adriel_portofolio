@@ -14,10 +14,14 @@ const WELCOME: TermLine[] = [
 export function TerminalApp({ ctx, data }: AppProps & { data: TermData }) {
   const [lines, setLines] = useState<TermLine[]>(WELCOME)
   const [input, setInput] = useState('')
-  const end = useRef<HTMLDivElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  // scroll the log box itself and focus without scrolling: scrollIntoView/autoFocus also move the page
+  // around the monitor on the landing page
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
+    if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [lines])
+  useEffect(() => field.current?.focus({ preventScroll: true }), [])
 
   const submit = () => {
     const result = runCommand(input, data)
@@ -30,14 +34,13 @@ export function TerminalApp({ ctx, data }: AppProps & { data: TermData }) {
     }
   }
   return (
-    <div className="flex h-full flex-col bg-[#070c14] p-2 font-mono text-[12px] leading-5" onClick={(e) => e.currentTarget.querySelector('input')?.focus()}>
-      <div className="min-h-0 flex-1 overflow-auto">
+    <div className="flex h-full flex-col bg-[#070c14] p-2 font-mono text-[12px] leading-5" onClick={() => field.current?.focus({ preventScroll: true })}>
+      <div ref={log} className="min-h-0 flex-1 overflow-auto">
         {lines.map(([text, color], i) => (
           <p key={i} className="whitespace-pre-wrap break-words" style={{ color }}>
             {text}
           </p>
         ))}
-        <div ref={end} />
       </div>
       <form
         className="flex items-center gap-1 border-t border-white/10 pt-1"
@@ -48,7 +51,7 @@ export function TerminalApp({ ctx, data }: AppProps & { data: TermData }) {
       >
         <span className="text-[#3fb0b7]">{PROMPT}</span>
         <input
-          autoFocus
+          ref={field}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           aria-label="Terminal command"
