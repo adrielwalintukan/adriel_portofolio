@@ -1,9 +1,10 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { ArrowUpRight, List, Monitor, X } from 'lucide-react'
-import { OsMonitor, ProjectGalleryModal } from '@/components/ui'
-import { CERTIFICATES_DATA, PROJECTS, type Project } from '@/lib/constants'
+import { Award, FolderOpen, Monitor, X } from 'lucide-react'
+import { CertificateModal, OsMonitor, ProjectGalleryModal } from '@/components/ui'
+import { CertificateList, ProjectList } from './WorkLists'
+import { CERTIFICATES_DATA, PROJECTS, type Certificate, type Project } from '@/lib/constants'
 import { OS_OPEN_PROJECT_EVENT, folderPathOf } from '@/lib/scrollToProject'
 import { useDeviceDetect, useInView } from '@/hooks'
 import { Desktop, type Intent } from '@/studio/os/Desktop'
@@ -26,54 +27,6 @@ function BootScreen() {
   )
 }
 
-/** The plain fallback for anyone who would rather not drive an OS: every project, one click to its gallery. */
-function ProjectList({ onPick, onClose }: { onPick: (p: Project) => void; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-  return createPortal(
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="All projects"
-        data-lenis-prevent
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[85svh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface shadow-elevated"
-      >
-        <div className="sticky top-0 flex items-center justify-between border-b border-border bg-surface px-5 py-4">
-          <p className="font-display text-xl font-black uppercase tracking-tight text-foreground">All projects</p>
-          <button onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-foreground-muted hover:bg-surface-hover hover:text-foreground">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <ul>
-          {LISTED.map((p, i) => (
-            <li key={p.id} className="border-b border-border last:border-b-0">
-              <button
-                onClick={() => onPick(p)}
-                className="group grid w-full grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-surface-hover"
-              >
-                <span className="font-mono text-xs text-foreground-subtle">{String(i + 1).padStart(2, '0')}</span>
-                <span className="min-w-0">
-                  <span className="block truncate font-display text-lg font-extrabold uppercase tracking-tight text-foreground group-hover:text-accent">
-                    {p.title}
-                  </span>
-                  <span className="block truncate text-xs text-foreground-subtle">{p.category}</span>
-                </span>
-                <ArrowUpRight className="h-4 w-4 text-foreground-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>,
-    document.body
-  )
-}
-
 /**
  * Work — the portfolio's projects, certificates and GitHub live inside AdrielOS on a monitor that tilts
  * up into place as it scrolls in, boots, and opens on the Projects folder. Phones get a preview and a
@@ -88,7 +41,8 @@ export const WorkSection = memo(function WorkSection() {
   const [focused, setFocused] = useState(false)
   const [intent, setIntent] = useState<Intent>(null)
   const [gallery, setGallery] = useState<Project | null>(null)
-  const [listOpen, setListOpen] = useState(false)
+  const [listOpen, setListOpen] = useState<'projects' | 'certificates' | null>(null)
+  const [certificate, setCertificate] = useState<Certificate | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const monitorRef = useRef<HTMLDivElement>(null)
   // touch mode follows the pointer, not the width: tablets and touch laptops need single-tap icons too
@@ -158,7 +112,7 @@ export const WorkSection = memo(function WorkSection() {
     ) : power ? (
       <Desktop
         openProjects
-        enabled={interactive && (focused || touch) && !gallery && !listOpen}
+        enabled={interactive && (focused || touch) && !gallery && !listOpen && !certificate}
         touch={touch}
         paused={Boolean(gallery) || !interactive}
         intent={interactive ? intent : null}
@@ -223,12 +177,23 @@ export const WorkSection = memo(function WorkSection() {
               <Monitor className="h-4 w-4" /> Open AdrielOS
             </button>
           )}
-          <button
-            onClick={() => setListOpen(true)}
-            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-paper-fg-muted underline-offset-4 transition-colors hover:text-accent hover:underline"
-          >
-            <List className="h-4 w-4" /> See all projects as a list
-          </button>
+          {/* the same content as the OS, as plain lists: for anyone who would rather not drive a desktop */}
+          {(
+            [
+              ['projects', 'All projects', FolderOpen, LISTED.length],
+              ['certificates', 'All certificates', Award, CERTIFICATES_DATA.length],
+            ] as const
+          ).map(([kind, label, Icon, count]) => (
+            <button
+              key={kind}
+              onClick={() => setListOpen(kind)}
+              className="group inline-flex items-center gap-3 rounded-xl border border-border-hover bg-surface px-5 py-3.5 font-display text-lg font-extrabold uppercase tracking-wide text-foreground shadow-card transition-colors hover:border-accent hover:text-accent"
+            >
+              <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
+              {label}
+              <span className="rounded-md bg-background px-2 py-0.5 font-mono text-xs text-foreground-subtle">{count}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -253,15 +218,25 @@ export const WorkSection = memo(function WorkSection() {
         document.body
       )}
 
-      {listOpen && (
+      {listOpen === 'projects' && (
         <ProjectList
-          onClose={() => setListOpen(false)}
+          onClose={() => setListOpen(null)}
           onPick={(p) => {
-            setListOpen(false)
+            setListOpen(null)
             setGallery(p)
           }}
         />
       )}
+      {listOpen === 'certificates' && (
+        <CertificateList
+          onClose={() => setListOpen(null)}
+          onPick={(c) => {
+            setListOpen(null)
+            setCertificate(c)
+          }}
+        />
+      )}
+      <CertificateModal certificate={certificate} onClose={() => setCertificate(null)} />
       <ProjectGalleryModal project={gallery} onClose={() => setGallery(null)} />
     </section>
   )
