@@ -71,10 +71,10 @@ function DeskClock() {
   }, [])
   const { day, date, time } = deskClock(now, CONTACT_INFO.timeZone)
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[22%] flex flex-col items-center text-white">
-      <p className="font-display text-[64px] font-black uppercase leading-none tracking-[0.35em] text-white/90">{day}</p>
-      <p className="mt-4 font-mono text-[15px] font-semibold tracking-[0.2em] text-white/80">{date}</p>
-      <p className="mt-3 font-mono text-[15px] font-semibold tracking-[0.2em] text-white/70">- {time} -</p>
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[5.5%] flex flex-col items-center text-white">
+      <p className="font-display text-[52px] font-black uppercase leading-none tracking-[0.35em] text-white/90">{day}</p>
+      <p className="mt-3 font-mono text-[13px] font-semibold tracking-[0.2em] text-white/80">{date}</p>
+      <p className="mt-1.5 font-mono text-[13px] font-semibold tracking-[0.2em] text-white/70">- {time} -</p>
     </div>
   )
 }
@@ -85,8 +85,8 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName
 export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, onExit, onShutdown, onDetails, onMedia, openProjects }: Props) {
   const fs = useMemo(() => buildFs(), [])
   const [state, setState] = useState<WinState>(() =>
-    // placed right of the two icon columns, so the desktop's icons stay visible beside it
-    openProjects ? move(open(initial(), 'explorer', 'Projects', { path: ['Projects'] }, touch), 1, 200, 24) : initial()
+    // bottom right: the icons stay visible on the left and the clock above it
+    openProjects ? move(open(initial(), 'explorer', 'Projects', { path: ['Projects'] }, touch), 1, 376, 146) : initial()
   )
   const [startOpen, setStartOpen] = useState(false)
   const [sel, setSel] = useState(0)

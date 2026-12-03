@@ -1,11 +1,4 @@
-import {
-  AboutSection,
-  WorkSection,
-  ExperienceSection,
-  SkillsSection,
-  NumbersSection,
-  ContactSection,
-} from '@/components/sections'
+import { AboutSection, WorkSection, SkillsSection, ContactSection } from '@/components/sections'
 
 /** All sections after the hero, in page order. Lazy-loaded by HomePage. */
 export default function BelowFold() {
@@ -13,9 +6,7 @@ export default function BelowFold() {
     <>
       <AboutSection />
       <WorkSection />
-      <ExperienceSection />
       <SkillsSection />
-      <NumbersSection />
       <ContactSection />
     </>
   )

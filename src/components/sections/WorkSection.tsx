@@ -129,14 +129,9 @@ export const WorkSection = memo(function WorkSection() {
     <section id="projects" className="section-fx relative bg-background py-16 sm:py-20 md:py-28">
       <span aria-hidden="true" className="section-glow" />
       <div className="section-container">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-6 md:mb-10">
+        <div className="mb-8 flex flex-wrap items-start justify-between gap-6 md:mb-10">
           <div>
-            <p className="mb-4 font-mono text-xs uppercase tracking-widest text-accent-strong">Selected work</p>
-            <h2 className="font-display text-[clamp(2.75rem,6vw,6rem)] font-black uppercase leading-[0.85] tracking-tight text-ink">
-              Built, shipped,
-              <br />
-              <span className="text-paper-dim">and running.</span>
-            </h2>
+            <h2 className="font-mono text-xs uppercase tracking-widest text-accent-strong">Selected work</h2>
           </div>
           <div className="max-w-xs text-sm text-paper-fg-muted sm:text-base">
             <p className="font-mono text-xs uppercase tracking-widest text-foreground">
