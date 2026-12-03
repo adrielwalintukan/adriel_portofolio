@@ -59,3 +59,10 @@ test('about-me.txt uses the real city and latest role; the bin holds one text fi
   assert.equal(bin.children.length, 1)
   assert.equal(bin.children[0].kind, 'text')
 })
+
+test('a project demo comes first in its folder, ahead of the README', () => {
+  for (const p of projects.filter((x) => x.video || x.youtubeId)) {
+    const first = resolve(root, ['Projects', p.title]).children[0]
+    assert.ok(first.kind === 'video' || first.kind === 'youtube', `${p.title}: ${first.name}`)
+  }
+})
