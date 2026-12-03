@@ -3,6 +3,7 @@ import { FileText, Folder, Globe, Image as ImageIcon, Play, Power, TerminalSquar
 import { FiGithub } from 'react-icons/fi'
 import { PROJECTS } from '../../lib/constants.ts'
 import type { TermData } from '../terminal'
+import { TERM_DATA } from '../data'
 import { buildFs, type AppId } from './fs'
 import type { AppProps, DesktopCtx } from './ctx'
 import { DESKTOP_ICONS, type DesktopIconId } from './icons'
@@ -27,12 +28,16 @@ type Props = {
   /** a modal with its own video is open: this desktop's media goes quiet */
   paused: boolean
   intent: Intent
-  termData: TermData
-  onExit: () => void
+  /** defaults to the studio's terminal data */
+  termData?: TermData
+  /** Esc with nothing open (the studio leaves the computer); left out on the landing page */
+  onExit?: () => void
   /** AdrielOS "Shut down": the monitors go dark */
-  onShutdown: () => void
+  onShutdown?: () => void
   onDetails: (projectId: string) => void
-  onMedia: (kind: 'none' | 'video' | 'youtube') => void
+  onMedia?: (kind: 'none' | 'video' | 'youtube') => void
+  /** start with File Explorer open on the Projects folder (the landing page) */
+  openProjects?: boolean
 }
 
 const APP_ICON: Record<AppId, ReactNode> = {
@@ -57,9 +62,11 @@ const ICON_ART: Record<DesktopIconId, ReactNode> = {
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')
 
 /** AdrielOS: icons, draggable windows, a taskbar and a Start menu, laid out at the screen's 960 x 532. */
-export function Desktop({ enabled, touch, paused, intent, termData, onExit, onShutdown, onDetails, onMedia }: Props) {
+export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, onExit, onShutdown, onDetails, onMedia, openProjects }: Props) {
   const fs = useMemo(() => buildFs(), [])
-  const [state, setState] = useState<WinState>(initial)
+  const [state, setState] = useState<WinState>(() =>
+    openProjects ? open(initial(), 'explorer', 'Projects', { path: ['Projects'] }, touch) : initial()
+  )
   const [startOpen, setStartOpen] = useState(false)
   const [sel, setSel] = useState(0)
 
@@ -110,7 +117,7 @@ export function Desktop({ enabled, touch, paused, intent, termData, onExit, onSh
   // tell the room whether a video is playing, so the music can duck
   const playing = paused ? undefined : state.wins.find((w) => w.app === 'media' && !w.min)
   useEffect(() => {
-    onMedia(playing ? (playing.arg?.kind === 'youtube' ? 'youtube' : 'video') : 'none')
+    onMedia?.(playing ? (playing.arg?.kind === 'youtube' ? 'youtube' : 'video') : 'none')
   }, [playing, onMedia])
 
   // Esc closes the top window, then the Start menu, then leaves the computer; arrows + Enter drive the icons
@@ -122,7 +129,7 @@ export function Desktop({ enabled, touch, paused, intent, termData, onExit, onSh
         e.preventDefault()
         if (startOpen) setStartOpen(false)
         else if (top !== null) setState((s) => close(s, top))
-        else onExit()
+        else onExit?.()
         return
       }
       if (state.wins.length || startOpen || typing(e.target)) return
@@ -234,7 +241,7 @@ export function Desktop({ enabled, touch, paused, intent, termData, onExit, onSh
               <Folder className="mx-1 h-4 w-4 text-[#d9a44a]" /> <span className="truncate">{p.title}</span>
             </button>
           ))}
-          <button className={`${menuItem} mt-1 border-t border-white/10`} onClick={onShutdown}>
+          <button className={`${menuItem} mt-1 border-t border-white/10`} onClick={() => onShutdown?.()}>
             <Power className="mx-1 h-4 w-4 text-[#e08a7a]" /> Shut down
           </button>
         </div>
