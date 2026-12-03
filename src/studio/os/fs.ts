@@ -1,7 +1,7 @@
 import { CERTIFICATES_DATA, CONTACT_INFO, EXPERIENCE_TIMELINE, PROJECTS, SKILLS_DATA, type Project } from '../../lib/constants.ts'
 
 /** The desktop's file system, built once from the portfolio's own data: nothing here is typed in by hand. */
-export type AppId = 'explorer' | 'photos' | 'media' | 'notepad' | 'terminal' | 'browser'
+export type AppId = 'explorer' | 'photos' | 'media' | 'notepad' | 'terminal' | 'browser' | 'github'
 export type FileKind = 'image' | 'video' | 'youtube' | 'text' | 'link' | 'app'
 
 export type FsFile = {

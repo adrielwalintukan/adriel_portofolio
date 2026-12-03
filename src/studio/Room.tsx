@@ -164,6 +164,7 @@ const pinToScreen = (
 
 /** The main monitor's desktop as seen from the room: the same wallpaper, icons and taskbar as the live one. */
 const DESK_ICON_COLORS: Record<string, string> = {
+  github: '#eef2f3',
   explorer: '#d9a44a',
   photos: '#8fcfc9',
   projects: '#3fb0b7',
@@ -185,7 +186,7 @@ const paintDesk = (ctx: CanvasRenderingContext2D) => {
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, w, h)
 
-  // six icons in two columns, like the live desktop
+  // the icons in two columns, like the live desktop
   ctx.textAlign = 'center'
   DESKTOP_ICONS.forEach((icon, i) => {
     const cx = 12 + 43 + (i % 2) * 90

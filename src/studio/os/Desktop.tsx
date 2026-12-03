@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FileText, Folder, Globe, Image as ImageIcon, Play, Power, TerminalSquare, Trash2 } from 'lucide-react'
-import { PROJECTS, SOCIAL_LINKS } from '../../lib/constants.ts'
+import { FiGithub } from 'react-icons/fi'
+import { PROJECTS } from '../../lib/constants.ts'
 import type { TermData } from '../terminal'
 import { buildFs, type AppId } from './fs'
 import type { AppProps, DesktopCtx } from './ctx'
@@ -10,6 +11,7 @@ import { Window } from './Window'
 import { activeId, close, focus, initial, minimize, move, open, retarget, toggleMax, type Win, type WinArg, type WinState } from './windows'
 import { Browser } from './apps/Browser'
 import { Explorer } from './apps/Explorer'
+import { GitHub } from './apps/GitHub'
 import { MediaPlayer } from './apps/MediaPlayer'
 import { Notepad } from './apps/Notepad'
 import { Photos } from './apps/Photos'
@@ -40,11 +42,13 @@ const APP_ICON: Record<AppId, ReactNode> = {
   notepad: <FileText className="h-3.5 w-3.5" />,
   terminal: <TerminalSquare className="h-3.5 w-3.5" />,
   browser: <Globe className="h-3.5 w-3.5" />,
+  github: <FiGithub className="h-3.5 w-3.5" />,
 }
 const ICON_ART: Record<DesktopIconId, ReactNode> = {
   explorer: <Folder className="h-8 w-8 text-[#d9a44a]" />,
   photos: <ImageIcon className="h-8 w-8 text-[#8fcfc9]" />,
   projects: <Folder className="h-8 w-8 text-[#3fb0b7]" />,
+  github: <FiGithub className="h-8 w-8 text-[#eef2f3]" />,
   about: <FileText className="h-8 w-8 text-[#dbe5ea]" />,
   terminal: <TerminalSquare className="h-8 w-8 text-[#7fd6b8]" />,
   bin: <Trash2 className="h-8 w-8 text-[#a7b0bd]" />,
@@ -86,6 +90,7 @@ export function Desktop({ enabled, touch, paused, intent, termData, onExit, onSh
     if (id === 'explorer') openApp('explorer', 'File Explorer', { path: [] })
     else if (id === 'photos') openApp('photos', 'Photos')
     else if (id === 'projects') openApp('explorer', 'Projects', { path: ['Projects'] })
+    else if (id === 'github') openApp('github', 'GitHub')
     else if (id === 'about') openApp('notepad', 'about-me.txt', { path: ['about-me.txt'] })
     else if (id === 'terminal') openApp('terminal', 'Terminal')
     else openApp('explorer', 'Recycle Bin', { path: ['Recycle Bin'] })
@@ -157,6 +162,8 @@ export function Desktop({ enabled, touch, paused, intent, termData, onExit, onSh
         return <TerminalApp {...props} data={termData} />
       case 'browser':
         return <Browser {...props} />
+      case 'github':
+        return <GitHub />
     }
   }
 
@@ -221,12 +228,6 @@ export function Desktop({ enabled, touch, paused, intent, termData, onExit, onSh
               {icon.label}
             </button>
           ))}
-          <button
-            className={menuItem}
-            onClick={() => openApp('browser', 'GitHub', { src: SOCIAL_LINKS[0].url, title: SOCIAL_LINKS[0].name })}
-          >
-            <Globe className="mx-1 h-4 w-4 text-[#3fb0b7]" /> Browser
-          </button>
           {featured.length > 0 && <p className="px-2 pb-0.5 pt-1.5 font-mono text-[9px] uppercase tracking-[0.25em] text-[#5f7186]">Featured</p>}
           {featured.map((p) => (
             <button key={p.id} className={menuItem} onClick={() => openApp('explorer', p.title, { path: ['Projects', p.title] })}>

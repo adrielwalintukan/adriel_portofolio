@@ -82,3 +82,9 @@ test('restoring a window that opened maximized (phones) really restores it', () 
   s = toggleMax(s, id)
   assert.equal(s.wins[0].max, false)
 })
+
+test('the GitHub app opens at its own size', () => {
+  const w = open(initial(), 'github', 'GitHub').wins[0]
+  assert.equal(w.w, 720)
+  assert.equal(w.h, 440)
+})

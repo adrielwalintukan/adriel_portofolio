@@ -28,6 +28,7 @@ const SIZE: Record<AppId, { w: number; h: number }> = {
   notepad: { w: 420, h: 300 },
   terminal: { w: 520, h: 320 },
   browser: { w: 520, h: 300 },
+  github: { w: 720, h: 440 },
 }
 const STEP = 28
 const KEEP = 80 // pixels of a window that must stay on screen horizontally

@@ -4,46 +4,15 @@ import { Section } from '@/components/shared'
 import { AnimatedCounter, Reveal } from '@/components/animations'
 import { useInView } from '@/hooks'
 import { cn } from '@/lib/utils'
+import { fmtDay, summarize, toWeeks, type Day } from '@/lib/contributions'
 
-// mirrors Day in api/github-activity.ts (kept separate: api/ is outside this TS project)
-type Day = { date: string; count: number; level: number }
 type Activity = { user: string; updatedAt: string; days: Day[] }
 
 const CELL = 12 // minimum cell size; cells grow to fill wide cards
 const GAP = 3
 // level 0-4 from GitHub, drawn in the site accent instead of GitHub green
 const LEVEL = ['bg-border', 'bg-accent/25', 'bg-accent/50', 'bg-accent/75', 'bg-accent']
-
-const fmt = (date: string, opts: Intl.DateTimeFormatOptions) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...opts })
-
-function summarize(days: Day[]) {
-  let total = 0
-  let active = 0
-  let longest = 0
-  let run = 0
-  for (const d of days) {
-    total += d.count
-    if (d.count) {
-      active++
-      longest = Math.max(longest, ++run)
-    } else run = 0
-  }
-  // today may simply not have commits yet, so a streak still counts if it ended yesterday
-  let current = 0
-  let i = days.length - 1
-  if (days[i]?.count === 0) i--
-  for (; i >= 0 && days[i].count; i--) current++
-  return { total, active, longest, current }
-}
-
-/** Weeks as columns (Sunday first), padded so the first column starts on the right weekday. */
-function toWeeks(days: Day[]): (Day | null)[][] {
-  const cells: (Day | null)[] = [...Array(new Date(`${days[0].date}T00:00:00Z`).getUTCDay()).fill(null), ...days]
-  const weeks = []
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
-  return weeks
-}
+const fmt = fmtDay
 
 /**
  * GitHub Activity — last 12 months of contributions from /api/github-activity (public
