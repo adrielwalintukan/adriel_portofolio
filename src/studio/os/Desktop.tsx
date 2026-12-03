@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { FileText, Folder, Globe, Image as ImageIcon, Play, Power, TerminalSquare, Trash2 } from 'lucide-react'
 import { FiGithub } from 'react-icons/fi'
-import { PROJECTS } from '../../lib/constants.ts'
+import { CONTACT_INFO, PROJECTS } from '../../lib/constants.ts'
 import type { TermData } from '../terminal'
 import { TERM_DATA } from '../data'
 import { buildFs, type AppId } from './fs'
 import type { AppProps, DesktopCtx } from './ctx'
-import { DESKTOP_ICONS, type DesktopIconId } from './icons'
+import { DESKTOP_ICONS, ICON_BOX, clampIcon, deskClock, iconHome, type DesktopIconId } from './icons'
 import { Logo, Taskbar } from './Taskbar'
 import { Window } from './Window'
 import { activeId, close, focus, initial, minimize, move, open, retarget, toggleMax, type Win, type WinArg, type WinState } from './windows'
@@ -59,6 +59,23 @@ const ICON_ART: Record<DesktopIconId, ReactNode> = {
   bin: <Trash2 className="h-8 w-8 text-[#a7b0bd]" />,
 }
 
+/** Day, date and time in the middle of the wallpaper, in Manado time like the taskbar. */
+function DeskClock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const { day, date, time } = deskClock(now, CONTACT_INFO.timeZone)
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[22%] flex flex-col items-center text-white">
+      <p className="font-display text-[64px] font-black uppercase leading-none tracking-[0.35em] text-white/90">{day}</p>
+      <p className="mt-4 font-mono text-[15px] font-semibold tracking-[0.2em] text-white/80">{date}</p>
+      <p className="mt-3 font-mono text-[15px] font-semibold tracking-[0.2em] text-white/70">- {time} -</p>
+    </div>
+  )
+}
+
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')
 
 /** AdrielOS: icons, draggable windows, a taskbar and a Start menu, laid out at the screen's 960 x 532. */
@@ -70,6 +87,32 @@ export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, 
   )
   const [startOpen, setStartOpen] = useState(false)
   const [sel, setSel] = useState(0)
+  // icons can be dragged anywhere on the desktop; a drag never counts as a click
+  const [iconPos, setIconPos] = useState(() => Object.fromEntries(DESKTOP_ICONS.map((icon, i) => [icon.id, iconHome(i)])) as Record<DesktopIconId, { x: number; y: number }>)
+  const dragged = useRef(false)
+  const startIconDrag = (e: ReactPointerEvent<HTMLButtonElement>, id: DesktopIconId) => {
+    if (e.button !== 0) return
+    const root = e.currentTarget.closest('[data-desktop]')?.getBoundingClientRect()
+    // the desktop is scaled to fit its monitor, so a pointer pixel is not a desktop pixel
+    const scale = root && root.width ? 960 / root.width : 1
+    const start = { px: e.clientX, py: e.clientY, ...iconPos[id] }
+    dragged.current = false
+    const move = (ev: PointerEvent) => {
+      const dx = (ev.clientX - start.px) * scale
+      const dy = (ev.clientY - start.py) * scale
+      if (!dragged.current && Math.hypot(dx, dy) < 5) return
+      dragged.current = true
+      setIconPos((p) => ({ ...p, [id]: clampIcon(start.x + dx, start.y + dy) }))
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      // the click that ends a drag fires after pointerup: clear the flag once it has been ignored
+      window.setTimeout(() => (dragged.current = false), 0)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
 
   const openApp = useCallback(
     (app: AppId, title: string, arg?: WinArg) => {
@@ -188,23 +231,30 @@ export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, 
       }}
       onPointerDown={() => startOpen && setStartOpen(false)}
     >
-      <div className="absolute left-3 top-3 grid grid-cols-2 gap-1">
-        {DESKTOP_ICONS.map((icon, i) => (
-          <button
-            key={icon.id}
-            onClick={() => (touch ? openIcon(icon.id) : setSel(i))}
-            onDoubleClick={() => openIcon(icon.id)}
-            data-icon={icon.id}
-            aria-label={icon.label}
-            className={`flex w-[86px] flex-col items-center gap-1 rounded-md border p-1.5 text-center ${
-              i === sel ? 'border-[#3fb0b7]/70 bg-[#3fb0b7]/15' : 'border-transparent hover:bg-white/5'
-            }`}
-          >
-            {ICON_ART[icon.id]}
-            <span className="font-mono text-[10px] leading-3 text-[#eef2f3]">{icon.label}</span>
-          </button>
-        ))}
-      </div>
+      {/* the clock sits on the wallpaper, under every icon and window */}
+      <DeskClock />
+
+      {DESKTOP_ICONS.map((icon, i) => (
+        <button
+          key={icon.id}
+          onPointerDown={(e) => startIconDrag(e, icon.id)}
+          onClick={() => {
+            if (dragged.current) return
+            if (touch) openIcon(icon.id)
+            else setSel(i)
+          }}
+          onDoubleClick={() => !dragged.current && openIcon(icon.id)}
+          data-icon={icon.id}
+          aria-label={icon.label}
+          style={{ left: iconPos[icon.id].x, top: iconPos[icon.id].y, width: ICON_BOX.w }}
+          className={`absolute flex touch-none flex-col items-center gap-1 rounded-md border p-1.5 text-center ${
+            i === sel ? 'border-[#3fb0b7]/70 bg-[#3fb0b7]/15' : 'border-transparent hover:bg-white/5'
+          }`}
+        >
+          {ICON_ART[icon.id]}
+          <span className="font-mono text-[10px] leading-3 text-[#eef2f3]">{icon.label}</span>
+        </button>
+      ))}
 
       {state.wins.map((w) => (
         <Window
