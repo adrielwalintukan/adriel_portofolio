@@ -161,7 +161,8 @@ export function AskApp({ win, ctx }: AppProps) {
           autoComplete="off"
           spellCheck={false}
           placeholder={busy ? 'thinking…' : 'ask something, or type help'}
-          disabled={busy}
+          // readOnly, not disabled: a disabled input drops focus, and the visitor would have to click back in
+          readOnly={busy}
           className="min-w-0 flex-1 bg-transparent text-[#eef2f3] caret-[#3fb0b7] outline-none placeholder:text-[#5f7186]"
         />
       </form>

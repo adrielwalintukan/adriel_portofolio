@@ -34,3 +34,6 @@ export function deskClock(now: Date, timeZone: string) {
     time: part({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
   }
 }
+
+/** Whether a pointer has moved far enough (in screen pixels) to be a drag rather than a click or tap. */
+export const isDrag = (dx: number, dy: number, touch: boolean) => Math.hypot(dx, dy) >= (touch ? 10 : 5)

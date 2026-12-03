@@ -6,7 +6,7 @@ import type { TermData } from '../terminal'
 import { TERM_DATA } from '../data'
 import { buildFs, type AppId } from './fs'
 import type { AppProps, DesktopCtx } from './ctx'
-import { DESKTOP_ICONS, ICON_BOX, clampIcon, deskClock, iconHome, type DesktopIconId } from './icons'
+import { DESKTOP_ICONS, ICON_BOX, clampIcon, deskClock, iconHome, isDrag, type DesktopIconId } from './icons'
 import { Logo, Taskbar } from './Taskbar'
 import { Window } from './Window'
 import { activeId, close, focus, initial, minimize, move, open, retarget, toggleMax, type Win, type WinArg, type WinState } from './windows'
@@ -101,20 +101,22 @@ export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, 
     const start = { px: e.clientX, py: e.clientY, ...iconPos[id] }
     dragged.current = false
     const move = (ev: PointerEvent) => {
-      const dx = (ev.clientX - start.px) * scale
-      const dy = (ev.clientY - start.py) * scale
-      if (!dragged.current && Math.hypot(dx, dy) < 5) return
+      // the threshold is in screen pixels: a finger's wobble on a small, scaled-down desktop is still a tap
+      if (!dragged.current && !isDrag(ev.clientX - start.px, ev.clientY - start.py, ev.pointerType === 'touch')) return
       dragged.current = true
-      setIconPos((p) => ({ ...p, [id]: clampIcon(start.x + dx, start.y + dy) }))
+      setIconPos((p) => ({ ...p, [id]: clampIcon(start.x + (ev.clientX - start.px) * scale, start.y + (ev.clientY - start.py) * scale) }))
     }
+    // a cancelled touch (system gesture, second finger) ends the drag too, or the listeners would linger
     const up = () => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
       // the click that ends a drag fires after pointerup: clear the flag once it has been ignored
       window.setTimeout(() => (dragged.current = false), 0)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
   }
 
   const openApp = useCallback(

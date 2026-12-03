@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion'
 import { ArrowUpRight, X } from 'lucide-react'
@@ -24,11 +24,18 @@ function HoverList<T>({
   items: T[]
   keyOf: (item: T) => string
   row: (item: T, i: number) => ReactNode
-  preview: (item: T) => ReactNode
+  /** `settled` turns true once the pointer has rested on the row: heavy media waits for it */
+  preview: (item: T, settled: boolean) => ReactNode
   onPick: (item: T) => void
   onClose: () => void
 }) {
   const [hovered, setHovered] = useState<T | null>(null)
+  // the row the pointer has rested on (set after a short delay); compared with `hovered` below
+  const [restedOn, setRestedOn] = useState<T | null>(null)
+  // near the top of the screen the preview would be cut off above the cursor: show it below instead
+  const [below, setBelow] = useState(false)
+  const dialog = useRef<HTMLDivElement>(null)
+  const closeBtn = useRef<HTMLButtonElement>(null)
   const [fine] = useState(() => typeof window !== 'undefined' && matchMedia('(hover: hover) and (pointer: fine)').matches)
   const x = useMotionValue(0)
   const y = useMotionValue(0)
@@ -41,17 +48,60 @@ function HoverList<T>({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const track = (e: MouseEvent) => {
-    x.set(e.clientX)
-    y.set(e.clientY)
+  // a real modal: focus moves in on open and goes back to the button that opened it on close
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    closeBtn.current?.focus({ preventScroll: true })
+    return () => opener?.focus({ preventScroll: true })
+  }, [])
+  const trapTab = (e: ReactKeyboardEvent) => {
+    if (e.key !== 'Tab' || !dialog.current) return
+    const items = dialog.current.querySelectorAll<HTMLElement>('button')
+    const first = items[0]
+    const last = items[items.length - 1]
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
+
+  // video previews only load once the pointer rests on a row, not for every row a sweep passes over
+  useEffect(() => {
+    if (!hovered) return
+    const timer = window.setTimeout(() => setRestedOn(hovered), 160)
+    return () => window.clearTimeout(timer)
+  }, [hovered])
+  const settled = hovered !== null && restedOn === hovered
+
+  const place = (px: number, py: number) => {
+    x.set(px)
+    y.set(py)
+    setBelow(py < 200)
+  }
+  const track = (e: MouseEvent) => place(e.clientX, e.clientY)
+  // keyboard focus has no cursor: show the preview beside the focused row instead
+  const showFor = (item: T, e: FocusEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const px = r.left + r.width * 0.72
+    const py = r.top + r.height / 2
+    place(px, py)
+    // jump, don't glide: there is no cursor path to follow, and the box must not start off-screen at 0,0
+    springX.jump(px)
+    springY.jump(py)
+    setHovered(item)
   }
 
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        onKeyDown={trapTab}
         data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
         onMouseMove={fine ? track : undefined}
@@ -60,7 +110,7 @@ function HoverList<T>({
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface px-5 py-4">
           <p className="font-display text-xl font-black uppercase tracking-tight text-foreground">{title}</p>
-          <button onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-foreground-muted hover:bg-surface-hover hover:text-foreground">
+          <button ref={closeBtn} onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-foreground-muted hover:bg-surface-hover hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -70,7 +120,7 @@ function HoverList<T>({
               <button
                 onClick={() => onPick(item)}
                 onMouseEnter={() => setHovered(item)}
-                onFocus={() => setHovered(item)}
+                onFocus={(e) => showFor(item, e)}
                 className="group grid w-full grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover"
               >
                 {row(item, i)}
@@ -94,8 +144,12 @@ function HoverList<T>({
               style={{ x: springX, y: springY }}
               className="pointer-events-none fixed left-0 top-0 z-[115]"
             >
-              <div className="w-72 -translate-x-1/2 -translate-y-[112%] overflow-hidden rounded-xl border border-border-hover bg-black shadow-elevated">
-                {preview(hovered)}
+              <div
+                className={`w-72 -translate-x-1/2 overflow-hidden rounded-xl border border-border-hover bg-black shadow-elevated ${
+                  below ? 'translate-y-[14%]' : '-translate-y-[112%]'
+                }`}
+              >
+                {preview(hovered, settled)}
               </div>
             </motion.div>
           )}
@@ -126,8 +180,8 @@ export function ProjectList({ onPick, onClose }: { onPick: (p: Project) => void;
           </span>
         </>
       )}
-      preview={(p) =>
-        p.video ? (
+      preview={(p, settled) =>
+        p.video && settled ? (
           <video key={p.id} src={p.video} poster={p.image} muted loop autoPlay playsInline className="aspect-video w-full object-cover" />
         ) : (
           <img src={p.image} alt="" className="aspect-video w-full object-cover" />
