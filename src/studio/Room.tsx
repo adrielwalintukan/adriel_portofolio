@@ -169,6 +169,7 @@ const DESK_ICON_COLORS: Record<string, string> = {
   explorer: '#d9a44a',
   photos: '#8fcfc9',
   projects: '#3fb0b7',
+  certificates: '#e9a77f',
   about: '#dbe5ea',
   terminal: '#7fd6b8',
   bin: '#a7b0bd',

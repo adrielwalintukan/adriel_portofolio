@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { aimAt, isTap } from '@/lib/heroAim'
 
 // 3D Adriel rendered in 5 pitch × 21 yaw head poses (LivePortrait). The body is one static image with
 // the head area cut out; each pose is just the head tile, laid over it at the same spot.
@@ -26,7 +27,7 @@ const tile = (i: number) => `/head/r${Math.floor(i / COLS)}c${i % COLS}.webp`
 // where the tiles sit in the square frame (left, top, width, height in %)
 const BOX = { left: '23.9%', top: '9.6%', width: '51.1%', height: '50.2%' }
 
-/** Character whose head and eyes follow the cursor; idles with a slow look-around on touch. */
+/** Character whose head and eyes follow the cursor; on touch screens it turns toward wherever you tap. */
 export const HeroCharacter = memo(function HeroCharacter() {
   const ref = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -116,11 +117,28 @@ export const HeroCharacter = memo(function HeroCharacter() {
 
   useEffect(() => {
     if (reduceMotion || !loadAll) return
+    const look = (clientX: number, clientY: number) => {
+      const r = ref.current?.getBoundingClientRect()
+      if (!r) return
+      const aim = aimAt(clientX, clientY, r, { width: innerWidth, height: innerHeight })
+      tx.set(aim.x)
+      ty.set(aim.y)
+    }
     if (!matchMedia('(pointer: fine)').matches) {
-      // touch: no cursor to follow, so glance around now and then
-      const a = animate(tx, [0, -0.8, -0.8, 0.7, 0.7, 0], { duration: 10, repeat: Infinity, ease: 'easeInOut' })
-      const b = animate(ty, [0, 0.3, -0.4, -0.4, 0.4, 0], { duration: 10, repeat: Infinity, ease: 'easeInOut' })
-      return () => { a.stop(); b.stop() }
+      // touch: no cursor to follow, so the head turns toward each tap anywhere on the page and stays there;
+      // scrolls and long presses leave it alone
+      let down: { x: number; y: number; t: number } | null = null
+      const onDown = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY, t: e.timeStamp })
+      const onUp = (e: PointerEvent) => {
+        if (down && isTap(down, { x: e.clientX, y: e.clientY, t: e.timeStamp })) look(e.clientX, e.clientY)
+        down = null
+      }
+      window.addEventListener('pointerdown', onDown, { passive: true })
+      window.addEventListener('pointerup', onUp, { passive: true })
+      return () => {
+        window.removeEventListener('pointerdown', onDown)
+        window.removeEventListener('pointerup', onUp)
+      }
     }
     // One update per frame: high-rate mice fire several pointermoves per frame, and each one used to
     // force layout reads and repaint the masked layers.
@@ -131,12 +149,9 @@ export const HeroCharacter = memo(function HeroCharacter() {
       frame = 0
       const e = last
       const s = stage.current
-      const r = ref.current?.getBoundingClientRect()
       const b = s?.getBoundingClientRect()
-      if (!e || !s || !r || !b) return
-      const clamp = (v: number) => Math.max(-1, Math.min(1, v))
-      tx.set(clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)))
-      ty.set(clamp((e.clientY - (r.top + r.height * 0.3)) / (innerHeight / 2)))
+      if (!e || !s || !b) return
+      look(e.clientX, e.clientY)
       // suit lens: CSS variables on the stage, so the mask follows the pointer without re-rendering.
       // While the lens is hidden, its position does not matter, so skip the repaint it would cause.
       const inside = e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom
