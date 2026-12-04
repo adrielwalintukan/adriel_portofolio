@@ -53,6 +53,7 @@ const ICON_ART: Record<DesktopIconId, ReactNode> = {
   explorer: <Folder className="h-8 w-8 text-[#d9a44a]" />,
   photos: <ImageIcon className="h-8 w-8 text-[#8fcfc9]" />,
   projects: <Folder className="h-8 w-8 text-[#3fb0b7]" />,
+  certificates: <Folder className="h-8 w-8 text-[#e9a77f]" />,
   github: <FiGithub className="h-8 w-8 text-[#eef2f3]" />,
   ask: <Sparkles className="h-8 w-8 text-[#7fd6b8]" />,
   about: <FileText className="h-8 w-8 text-[#dbe5ea]" />,
@@ -141,6 +142,7 @@ export function Desktop({ enabled, touch, paused, intent, termData = TERM_DATA, 
     if (id === 'explorer') openApp('explorer', 'File Explorer', { path: [] })
     else if (id === 'photos') openApp('photos', 'Photos')
     else if (id === 'projects') openApp('explorer', 'Projects', { path: ['Projects'] })
+    else if (id === 'certificates') openApp('explorer', 'Certificates', { path: ['Certificates'] })
     else if (id === 'github') openApp('github', 'GitHub')
     else if (id === 'ask') openApp('ask', 'Ask Adriel')
     else if (id === 'about') openApp('notepad', 'about-me.txt', { path: ['about-me.txt'] })
