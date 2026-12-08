@@ -36,6 +36,9 @@ export const HeroCharacter = memo(function HeroCharacter() {
   const still = useRef<HTMLImageElement>(null)
   const poses = useRef<HTMLImageElement[]>([])
   const shown = useRef(MID)
+  // the jacket beside the neck is only split off while the suit lens is over the character: the two
+  // half-layers never re-join perfectly when scaled, which drew pale specks on the collar the rest of the time
+  const splitNeck = useRef(false)
   const [loadAll, setLoadAll] = useState(false)
   const reduceMotion = useReducedMotion()
   const lensOn = loadAll && !reduceMotion
@@ -57,6 +60,7 @@ export const HeroCharacter = memo(function HeroCharacter() {
     if (still.current) still.current.style.visibility = 'hidden' // the canvas has taken over from the first pose
     const cut = scraps.current?.getContext('2d')
     if (!cut) return
+    if (!splitNeck.current) return cut.clearRect(0, 0, TILE.w, TILE.h)
     // per row, keep the neck skin and whatever lies between its edges; dark jacket outside it moves to the
     // scraps canvas, but not warm dark (the shadow under the jaw), which would leave a seam under the chin
     const [y0, y1] = NECK_ROWS
@@ -156,6 +160,11 @@ export const HeroCharacter = memo(function HeroCharacter() {
       // While the lens is hidden, its position does not matter, so skip the repaint it would cause.
       const inside = e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom
       if (!inside && !lensShown) return
+      if (inside !== lensShown) {
+        splitNeck.current = inside
+        const img = poses.current[shown.current]
+        if (img?.complete && img.naturalWidth) draw(img)
+      }
       lensShown = inside
       s.style.setProperty('--lx', `${e.clientX - b.left}px`)
       s.style.setProperty('--ly', `${e.clientY - b.top}px`)
