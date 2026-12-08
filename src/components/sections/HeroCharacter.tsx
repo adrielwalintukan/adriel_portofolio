@@ -184,7 +184,7 @@ export const HeroCharacter = memo(function HeroCharacter() {
       lensShown = inside
       s.style.setProperty('--lx', `${e.clientX - b.left}px`)
       s.style.setProperty('--ly', `${e.clientY - b.top}px`)
-      s.style.setProperty('--lr', inside ? `${b.width * 0.2}px` : '0px')
+      s.style.setProperty('--lr', inside ? `${b.width * 0.13}px` : '0px')
     }
     const onMove = (e: PointerEvent) => {
       last = e
