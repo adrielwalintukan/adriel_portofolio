@@ -36,9 +36,6 @@ export const HeroCharacter = memo(function HeroCharacter() {
   const still = useRef<HTMLImageElement>(null)
   const poses = useRef<HTMLImageElement[]>([])
   const shown = useRef(MID)
-  // the jacket beside the neck is only split off while the suit lens is over the character: the two
-  // half-layers never re-join perfectly when scaled, which drew pale specks on the collar the rest of the time
-  const splitNeck = useRef(false)
   const [loadAll, setLoadAll] = useState(false)
   const reduceMotion = useReducedMotion()
   const lensOn = loadAll && !reduceMotion
@@ -60,33 +57,48 @@ export const HeroCharacter = memo(function HeroCharacter() {
     if (still.current) still.current.style.visibility = 'hidden' // the canvas has taken over from the first pose
     const cut = scraps.current?.getContext('2d')
     if (!cut) return
-    if (!splitNeck.current) return cut.clearRect(0, 0, TILE.w, TILE.h)
     // per row, keep the neck skin and whatever lies between its edges; dark jacket outside it moves to the
     // scraps canvas, but not warm dark (the shadow under the jaw), which would leave a seam under the chin
     const [y0, y1] = NECK_ROWS
-    const band = ctx.getImageData(0, y0, TILE.w, y1 - y0)
-    const moved = new ImageData(TILE.w, y1 - y0)
+    // the scraps also carry a 2px rim of the untouched pose around every hole: both canvases are scaled,
+    // and two exactly complementary layers leave hairline gaps where the page shows through as specks
+    const RIM = 2
+    const W = TILE.w
+    const original = ctx.getImageData(0, y0 - RIM, W, y1 - y0 + 2 * RIM)
+    const band = ctx.getImageData(0, y0, W, y1 - y0)
+    const holes: number[] = []
     const d = band.data
     const lum = (i: number) => 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]
     for (let row = 0; row < y1 - y0; row++) {
-      const at = (col: number) => (row * TILE.w + col) * 4
-      let lo = TILE.w, hi = -1
-      for (let col = 0; col < TILE.w; col++) {
+      const at = (col: number) => (row * W + col) * 4
+      let lo = W, hi = -1
+      for (let col = 0; col < W; col++) {
         const i = at(col)
         if (d[i + 3] > 128 && lum(i) > 115 && d[i] > d[i + 1]) { lo = Math.min(lo, col); hi = col }
       }
       if (hi < 0) continue
-      for (let col = 0; col < TILE.w; col++) {
+      for (let col = 0; col < W; col++) {
         const i = at(col)
         if ((col < lo - 1 || col > hi + 1) && lum(i) < 120 && d[i] < d[i + 1] + 12) {
-          moved.data.set(d.subarray(i, i + 4), i)
+          holes.push(row * W + col)
           d[i + 3] = 0
+        }
+      }
+    }
+    const scrap = new ImageData(W, original.height)
+    for (const h of holes) {
+      const row = Math.floor(h / W) + RIM
+      const col = h % W
+      for (let r = row - RIM; r <= row + RIM; r++) {
+        for (let c = Math.max(0, col - RIM); c <= Math.min(W - 1, col + RIM); c++) {
+          const i = (r * W + c) * 4
+          scrap.data.set(original.data.subarray(i, i + 4), i)
         }
       }
     }
     ctx.putImageData(band, 0, y0)
     cut.clearRect(0, 0, TILE.w, TILE.h)
-    cut.putImageData(moved, 0, y0)
+    cut.putImageData(scrap, 0, y0 - RIM)
   }
 
   const pick = () => {
@@ -160,11 +172,6 @@ export const HeroCharacter = memo(function HeroCharacter() {
       // While the lens is hidden, its position does not matter, so skip the repaint it would cause.
       const inside = e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom
       if (!inside && !lensShown) return
-      if (inside !== lensShown) {
-        splitNeck.current = inside
-        const img = poses.current[shown.current]
-        if (img?.complete && img.naturalWidth) draw(img)
-      }
       lensShown = inside
       s.style.setProperty('--lx', `${e.clientX - b.left}px`)
       s.style.setProperty('--ly', `${e.clientY - b.top}px`)
