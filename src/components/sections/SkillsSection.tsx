@@ -1,12 +1,11 @@
-import { memo, useRef, useState } from 'react'
-import { motion, AnimatePresence, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
+import { memo, useState } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { SKILLS_DATA, type SkillCategory } from '@/lib/constants'
 import { getSkillIcon } from '@/lib/skillIcons'
 import { cn } from '@/lib/utils'
 
 const COUNT = SKILLS_DATA.length
 const pad = (n: number) => String(n).padStart(2, '0')
-const SEGMENT_VH = 80 // scroll distance per category while pinned
 
 function CategoryCard({ group }: { group: SkillCategory }) {
   return (
@@ -32,99 +31,56 @@ function CategoryCard({ group }: { group: SkillCategory }) {
   )
 }
 
-function Heading() {
-  return (
-    <>
-      <h2 className="font-mono text-xs uppercase tracking-widest text-accent-strong">Skills</h2>
-    </>
-  )
-}
-
 /**
- * What I Do — pinned section: scrolling steps through skill categories with a
- * 01/03 counter (PRD §6.4). Reduced motion gets a plain stacked list.
+ * Skills — the three categories as tabs beside one card, so the whole stack fits on a screen
+ * (it used to pin and step through a long scroll).
  */
 export const SkillsSection = memo(function SkillsSection() {
-  const ref = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const reduceMotion = useReducedMotion()
-  const pinned = !reduceMotion
 
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    setActive(Math.min(COUNT - 1, Math.floor(v * COUNT)))
-  })
-
-  // Jump to the middle of a category's scroll segment
-  const goTo = (i: number) => {
-    if (!ref.current) return
-    const segment = (window.innerHeight * SEGMENT_VH) / 100
-    // page position, not offsetTop: that is relative to the section and is ~0
-    const top = ref.current.getBoundingClientRect().top + window.scrollY
-    window.scrollTo({ top: top + segment * (i + 0.5), behavior: 'smooth' })
-  }
-
-  if (!pinned) {
-    return (
-      <section id="skills" className="section-dark section-fx relative py-16 sm:py-20">
-        <span aria-hidden="true" className="section-glow" />
-        <div className="section-container">
-          <Heading />
-          <div className="mt-12 flex flex-col gap-6">
-            {SKILLS_DATA.map((group) => (
-              <CategoryCard key={group.category} group={group} />
+  return (
+    <section id="skills" className="section-dark section-fx relative py-16 sm:py-20 md:py-24">
+      <span aria-hidden="true" className="section-glow" />
+      <div className="section-container grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:items-start lg:gap-16">
+        <div>
+          <h2 className="font-mono text-xs uppercase tracking-widest text-accent-strong">Skills</h2>
+          <p className="mt-6 font-display text-4xl font-black tabular-nums text-foreground lg:text-5xl">
+            {pad(active + 1)}
+            <span className="text-xl text-foreground-subtle lg:text-2xl"> / {pad(COUNT)}</span>
+          </p>
+          <div role="tablist" aria-label="Skill categories" className="mt-5 flex flex-wrap gap-2 lg:flex-col lg:gap-1">
+            {SKILLS_DATA.map((group, i) => (
+              <button
+                key={group.category}
+                role="tab"
+                aria-selected={i === active}
+                onClick={() => setActive(i)}
+                className={cn(
+                  'rounded-full border px-3.5 py-1.5 text-left font-display text-base font-extrabold uppercase tracking-wide transition-colors lg:rounded-none lg:border-0 lg:px-0 lg:py-0.5 lg:text-xl',
+                  i === active
+                    ? 'border-accent text-accent'
+                    : 'border-border-hover text-foreground-subtle hover:text-foreground'
+                )}
+              >
+                {group.category}
+              </button>
             ))}
           </div>
         </div>
-      </section>
-    )
-  }
 
-  return (
-    <section id="skills" className="section-dark section-fx relative">
-      <span aria-hidden="true" className="section-glow" />
-      <div ref={ref} style={{ height: `${100 + COUNT * SEGMENT_VH}vh` }}>
-        {/* mobile: compact heading + counter on top, card below (pt clears the fixed header) */}
-        <div className="sticky top-0 flex h-[100svh] items-start pt-20 lg:items-center lg:pt-0">
-          <div className="section-container grid w-full items-center gap-6 lg:grid-cols-[1fr_1.25fr] lg:gap-16">
-            <div className="flex items-end justify-between gap-4 lg:block">
-              <div>
-                <Heading />
-              </div>
-              <p className="font-display text-4xl font-black tabular-nums text-foreground lg:mt-10 lg:text-5xl">
-                {pad(active + 1)}
-                <span className="text-xl text-foreground-subtle lg:text-2xl"> / {pad(COUNT)}</span>
-              </p>
-              <ul className="mt-6 hidden space-y-1 lg:block">
-                {SKILLS_DATA.map((group, i) => (
-                  <li key={group.category}>
-                    <button
-                      onClick={() => goTo(i)}
-                      aria-current={i === active ? 'step' : undefined}
-                      className={cn(
-                        'font-display text-xl font-extrabold uppercase tracking-wide transition-colors hover:text-foreground',
-                        i === active ? 'text-accent' : 'text-foreground-subtle'
-                      )}
-                    >
-                      {group.category}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active}
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -40 }}
-                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <CategoryCard group={SKILLS_DATA[active]} />
-              </motion.div>
-            </AnimatePresence>
-          </div>
+        <div role="tabpanel">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={active}
+              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -24 }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <CategoryCard group={SKILLS_DATA[active]} />
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </section>

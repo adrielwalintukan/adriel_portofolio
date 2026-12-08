@@ -339,11 +339,11 @@ export const SELECTED_PROJECT_IDS = [
 export const YEARS_EXPERIENCE = 2
 
 
+// what he does, all as practices (languages and tools live in Skills)
 export const CORE_STRENGTHS = [
+  'Full-Stack Web Development',
+  'Mobile App Development',
   'AI Integration',
-  'Web Developer',
-  'Mobile App Developer',
-  'Python',
   'Software Testing'
 ]
 
@@ -383,15 +383,8 @@ export const EXPERIENCE_TIMELINE: TimelineItem[] = [
     logo: '/logo-experience/freelance.svg',
     description: 'Delivering end-to-end web development solutions for clients, focusing on responsive design, performance, and clean code. Responsible for gathering requirements, translating mockups into functional web applications, and ensuring smooth deployment.',
     category: 'Experience',
-    technologies: [
-      'React Native',
-      'Mobile Applications',
-      'Full-Stack Development',
-      'Software Engineering',
-      'Next.js',
-      'Artificial Intelligence (AI)',
-      'React.js',
-    ],
+    // the stack of the client projects listed below
+    technologies: ['React Native', 'Expo', 'Next.js', 'React', 'TypeScript', 'Supabase', 'Tailwind CSS', 'Gemini API'],
     projects: [
       { label: 'DailyBoost AI', projectId: 'dailyboost_AI' },
       { label: 'Rinegetan Connect', projectId: 'rinegetan_connect' },
