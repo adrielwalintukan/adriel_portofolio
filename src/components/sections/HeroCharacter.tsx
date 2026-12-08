@@ -1,12 +1,14 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { aimAt, isTap } from '@/lib/heroAim'
+import { fillNeck } from '@/lib/neckFill'
 
 // 3D Adriel rendered in 5 pitch × 21 yaw head poses (LivePortrait). The body is one static image with
 // the head area cut out; each pose is just the head tile, laid over it at the same spot.
 const BODY = '/images/hero-body.webp'
 const SUIT = '/images/hero-suit.webp' // same framing, suit from the chest down, revealed by the cursor lens
-const LENS = 'radial-gradient(circle var(--lr, 0px) at var(--lx, -999px) var(--ly, -999px), #000 45%, transparent 100%)'
+// a firm edge: a wide soft rim half-erased the hood and left a see-through ghost of it around the lens
+const LENS = 'radial-gradient(circle var(--lr, 0px) at var(--lx, -999px) var(--ly, -999px), #000 78%, transparent 100%)'
 const mask = (image: string) => {
   const m = `linear-gradient(#000 0 0), url(${image}), ${LENS}`
   const fit = '100% 100%'
@@ -57,8 +59,8 @@ export const HeroCharacter = memo(function HeroCharacter() {
     if (still.current) still.current.style.visibility = 'hidden' // the canvas has taken over from the first pose
     const cut = scraps.current?.getContext('2d')
     if (!cut) return
-    // per row, keep the neck skin and whatever lies between its edges; dark jacket outside it moves to the
-    // scraps canvas, but not warm dark (the shadow under the jaw), which would leave a seam under the chin
+    // keep the neck; everything else in the collar band (jacket, hood) moves to the scraps canvas, so under
+    // the lens it is cut away wherever the suit has no cloth
     const [y0, y1] = NECK_ROWS
     // the scraps also carry a 2px rim of the untouched pose around every hole: both canvases are scaled,
     // and two exactly complementary layers leave hairline gaps where the page shows through as specks
@@ -66,23 +68,30 @@ export const HeroCharacter = memo(function HeroCharacter() {
     const W = TILE.w
     const original = ctx.getImageData(0, y0 - RIM, W, y1 - y0 + 2 * RIM)
     const band = ctx.getImageData(0, y0, W, y1 - y0)
-    const holes: number[] = []
     const d = band.data
+    const rows = y1 - y0
     const lum = (i: number) => 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]
-    for (let row = 0; row < y1 - y0; row++) {
-      const at = (col: number) => (row * W + col) * 4
-      let lo = W, hi = -1
-      for (let col = 0; col < W; col++) {
-        const i = at(col)
-        if (d[i + 3] > 128 && lum(i) > 115 && d[i] > d[i + 1]) { lo = Math.min(lo, col); hi = col }
-      }
-      if (hi < 0) continue
-      for (let col = 0; col < W; col++) {
-        const i = at(col)
-        if ((col < lo - 1 || col > hi + 1) && lum(i) < 120 && d[i] < d[i + 1] + 12) {
-          holes.push(row * W + col)
-          d[i + 3] = 0
+    // seed: the lit skin just under the chin closest to the middle; from there the neck is flood-filled, so
+    // a warm highlight on the hood (close to skin in colour, but beyond the jacket's edge) is never taken
+    let seed = -1
+    for (let row = 0; row < 6 && seed < 0; row++) {
+      for (let off = 0; off < W / 2 && seed < 0; off++) {
+        for (const col of [W / 2 - off, W / 2 + off]) {
+          const i = (row * W + col) * 4
+          if (d[i + 3] > 128 && lum(i) > 115 && d[i] > d[i + 1]) {
+            seed = row * W + col
+            break
+          }
         }
+      }
+    }
+    const holes: number[] = []
+    if (seed >= 0) {
+      const neck = fillNeck(d, W, rows, seed % W, Math.floor(seed / W))
+      for (let p = 0; p < W * rows; p++) {
+        if (neck[p] || d[p * 4 + 3] === 0) continue
+        holes.push(p)
+        d[p * 4 + 3] = 0
       }
     }
     const scrap = new ImageData(W, original.height)
