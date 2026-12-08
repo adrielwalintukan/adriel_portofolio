@@ -3,7 +3,7 @@ import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSprin
 import { aimAt, isTap } from '@/lib/heroAim'
 import { fillNeck } from '@/lib/neckFill'
 
-// 3D Adriel rendered in 5 pitch × 21 yaw head poses (LivePortrait). The body is one static image with
+// 3D Adriel rendered in 9 pitch × 21 yaw head poses (LivePortrait). The body is one static image with
 // the head area cut out; each pose is just the head tile, laid over it at the same spot.
 const BODY = '/images/hero-body.webp'
 const SUIT = '/images/hero-suit.webp' // same framing, suit from the chest down, revealed by the cursor lens
@@ -21,9 +21,9 @@ const BODY_MASK = mask('/images/hero-suit-erase.webp')
 const SCRAPS_MASK = mask('/images/hero-suit-cloth.webp')
 // rows of a tile around the neck (0.44–0.53 of the frame) where jacket scraps ride along with each pose
 const NECK_ROWS = [432, 545]
-const ROWS = 5 // r0 looks up … r4 looks down
+const ROWS = 9 // r0 looks up … r8 looks down (every 3°)
 const COLS = 21 // c0 faces screen-right … c20 faces screen-left (every 2.5°)
-const MID = 2 * COLS + 10
+const MID = 4 * COLS + 10
 const TILE = { w: 640, h: 630 } // pixel size of every head tile
 const tile = (i: number) => `/head/r${Math.floor(i / COLS)}c${i % COLS}.webp`
 // where the tiles sit in the square frame (left, top, width, height in %)
@@ -85,24 +85,32 @@ export const HeroCharacter = memo(function HeroCharacter() {
         }
       }
     }
-    const holes: number[] = []
+    // hole = band pixel that leaves the main canvas; the scraps get it plus a RIM-wide border of the original
+    const H2 = rows + 2 * RIM
+    const hole = new Uint8Array(W * H2)
     if (seed >= 0) {
       const neck = fillNeck(d, W, rows, seed % W, Math.floor(seed / W))
       for (let p = 0; p < W * rows; p++) {
         if (neck[p] || d[p * 4 + 3] === 0) continue
-        holes.push(p)
+        hole[p + RIM * W] = 1
         d[p * 4 + 3] = 0
       }
     }
-    const scrap = new ImageData(W, original.height)
-    for (const h of holes) {
-      const row = Math.floor(h / W) + RIM
-      const col = h % W
-      for (let r = row - RIM; r <= row + RIM; r++) {
-        for (let c = Math.max(0, col - RIM); c <= Math.min(W - 1, col + RIM); c++) {
-          const i = (r * W + c) * 4
-          scrap.data.set(original.data.subarray(i, i + 4), i)
-        }
+    // box-dilate by RIM, columns then rows (cheap typed-array passes instead of a RIM x RIM loop per hole)
+    const wide = new Uint8Array(W * H2)
+    for (let r = 0; r < H2; r++) {
+      for (let c = 0; c < W; c++) {
+        if (!hole[r * W + c]) continue
+        for (let k = Math.max(0, c - RIM); k <= Math.min(W - 1, c + RIM); k++) wide[r * W + k] = 1
+      }
+    }
+    const scrap = new ImageData(W, H2)
+    const from = new Uint32Array(original.data.buffer)
+    const to = new Uint32Array(scrap.data.buffer)
+    for (let r = 0; r < H2; r++) {
+      for (let c = 0; c < W; c++) {
+        if (!wide[r * W + c]) continue
+        for (let k = Math.max(0, r - RIM); k <= Math.min(H2 - 1, r + RIM); k++) to[k * W + c] = from[k * W + c]
       }
     }
     ctx.putImageData(band, 0, y0)
