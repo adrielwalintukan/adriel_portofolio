@@ -86,7 +86,7 @@ export interface Pose {
 }
 
 export const POSES: Record<ViewId, Pose> = {
-  room: { eye: [10.9, 9.2, 12.6], target: [0.1, 1.2, -0.5] },
+  room: { eye: [5.21, 2.93, 4.75], target: [-1.22, 1.56, -2.78] },
   // facing the main monitor, high enough to look over him when he sits at the desk
   projects: { eye: [1.95, 2.25, -2.75], target: [1.95, 1.68, -4.905] },
   skills: { eye: [0.9, 3.0, 0.4], target: [-5.5, 1.9, -2.85] },
@@ -114,7 +114,7 @@ export const POSES: Record<ViewId, Pose> = {
  * back and re-aimed: the object stays whole in the strip above the bottom sheet.
  */
 export const PORTRAIT_POSES: Record<ViewId, Pose> = {
-  room: { eye: [11.3, 8.4, 13.1], target: [0.9, 0.9, -0.3] },
+  room: { eye: [7.9, 4.45, 7.7], target: [0.05, 1.65, -1.24] },
   projects: { eye: [1.95, 2.3, -0.95], target: [1.95, 1.68, -4.905] },
   skills: { eye: [2.6, 3.29, 1.26], target: [-5.5, 1.9, -2.85] },
   // the timeline half of the board, square on

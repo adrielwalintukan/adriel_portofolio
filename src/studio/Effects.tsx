@@ -31,9 +31,9 @@ export default function Effects({ ao }: { ao: boolean }) {
   return (
     <EffectComposer multisampling={0} enableNormalPass={false}>
       <>
-        {ao && <N8AO aoRadius={0.9} distanceFalloff={0.6} intensity={2} quality="performance" halfRes color="#1a1210" />}
+        {ao && <N8AO aoRadius={0.55} distanceFalloff={0.65} intensity={1.5} quality="performance" halfRes color="#1a1210" />}
       </>
-      <Bloom mipmapBlur luminanceThreshold={1.05} luminanceSmoothing={0.2} intensity={0.6} radius={0.7} />
+      <Bloom mipmapBlur luminanceThreshold={1.35} luminanceSmoothing={0.25} intensity={0.24} radius={0.42} />
       <HueSaturation saturation={-0.15} />
       <BrightnessContrast contrast={0.12} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />

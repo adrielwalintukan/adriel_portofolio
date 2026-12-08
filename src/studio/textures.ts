@@ -306,38 +306,12 @@ export const phoneTexture = () =>
     ctx.fillRect(w / 2 - 40, h - 22, 80, 5)
   })
 
-/** Wood floor planks, tiled across the room. */
-export const floorTexture = () => {
-  const texture = make(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#6b4a33'
+export const contactTexture = () =>
+  make(64, 64, (ctx, w, h) => {
+    const shadow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+    shadow.addColorStop(0, '#281a16a0')
+    shadow.addColorStop(0.46, '#281a1670')
+    shadow.addColorStop(1, '#281a1600')
+    ctx.fillStyle = shadow
     ctx.fillRect(0, 0, w, h)
-    for (let row = 0; row < 8; row++) {
-      const y = row * 64
-      ctx.fillStyle = row % 2 ? '#6f4d35' : '#674730'
-      ctx.fillRect(0, y, w, 64)
-      ctx.strokeStyle = '#4f3524'
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      ctx.moveTo(0, y)
-      ctx.lineTo(w, y)
-      ctx.stroke()
-      // plank seam, staggered per row
-      const seam = (row * 173) % w
-      ctx.beginPath()
-      ctx.moveTo(seam, y)
-      ctx.lineTo(seam, y + 64)
-      ctx.stroke()
-      ctx.strokeStyle = 'rgba(0,0,0,0.06)'
-      ctx.lineWidth = 1
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath()
-        ctx.moveTo(0, y + 12 + i * 10)
-        ctx.bezierCurveTo(120, y + 8 + i * 10, 380, y + 16 + i * 10, w, y + 10 + i * 10)
-        ctx.stroke()
-      }
-    }
   })
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  texture.repeat.set(3, 3)
-  return texture
-}

@@ -28,8 +28,8 @@ import { bark, musicPulse, poolSound, unlock } from './sound'
 import { PROMPT, TERM_COLORS, type TermLine } from './terminal'
 import {
   boardTexture,
+  contactTexture,
   corkTexture,
-  floorTexture,
   guestNoteTexture,
   guestTitleTexture,
   neonTexture,
@@ -41,8 +41,8 @@ import {
 } from './textures'
 
 const C = {
-  floor: '#6b4a33',
-  wall: '#33424b',
+  floor: '#987354',
+  wall: '#39464e',
   wainscot: '#21383a',
   trim: '#cfc7b6',
   wood: '#8a5d3b',
@@ -104,6 +104,10 @@ function Box({
   size,
   color,
   rotation,
+  map,
+  bumpMap,
+  bumpScale = 0.009,
+  roughnessMap,
   roughness = 0.85,
   metalness = 0,
 }: {
@@ -111,6 +115,10 @@ function Box({
   size: Vec3
   color: string
   rotation?: Vec3
+  map?: THREE.Texture
+  bumpMap?: THREE.Texture
+  bumpScale?: number
+  roughnessMap?: THREE.Texture
   roughness?: number
   metalness?: number
 }) {
@@ -122,7 +130,16 @@ function Box({
   )
   return (
     <mesh geometry={geometry} position={position} rotation={rotation} castShadow receiveShadow>
-      <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
+      <meshStandardMaterial
+        key={`${map?.uuid}:${bumpMap?.uuid}:${roughnessMap?.uuid}`}
+        map={map}
+        color={color}
+        roughness={roughness}
+        metalness={metalness}
+        bumpMap={bumpMap}
+        bumpScale={bumpScale}
+        roughnessMap={roughnessMap}
+      />
     </mesh>
   )
 }
@@ -257,9 +274,60 @@ const BOOK_COLORS = [
   '#6b4a63',
 ]
 
-/** Ceiling-free room: two walls, so the isometric camera can look straight in. */
-const RoomShell = memo(function RoomShell() {
-  const floor = useMemo(() => floorTexture(), [])
+const ignoreRaycast = () => {}
+// Material-only bakes from the After Hours .blend. Red stores height; green stores roughness.
+const SURFACE_MAPS = {
+  oak: { color: true },
+  'oak-data': {},
+  desk: { color: true },
+  'desk-data': {},
+  'plaster-data': { repeat: [11, 5] },
+  'wool-data': { repeat: [4, 4] },
+} as const
+type StudioSurfaces = Partial<Record<keyof typeof SURFACE_MAPS, THREE.Texture>>
+
+function useSurfaceMaps() {
+  const [surfaces, setSurfaces] = useState<StudioSurfaces>({})
+  useEffect(() => {
+    const loader = new THREE.TextureLoader()
+    let active = true
+    const textures = (Object.keys(SURFACE_MAPS) as (keyof StudioSurfaces)[]).map((name) => {
+      const settings = SURFACE_MAPS[name]
+      const texture = loader.load(`/images/studio-surfaces/${name}.webp`, (ready) => {
+        if (active) setSurfaces((previous) => ({ ...previous, [name]: ready }))
+      })
+      texture.anisotropy = 8
+      if ('color' in settings) texture.colorSpace = THREE.SRGBColorSpace
+      if ('repeat' in settings) {
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+        texture.repeat.set(settings.repeat[0], settings.repeat[1])
+      }
+      return texture
+    })
+    return () => {
+      active = false
+      textures.forEach((texture) => texture.dispose())
+    }
+  }, [])
+  return surfaces
+}
+
+const ROOM_CONTACTS = [
+  [1.4, -4.62, 4.0, 1.85],
+  [-5.62, -2.85, 1.1, 3.9],
+  [4.9, -4.9, 1.45, 1.45],
+  [-5.0, -5.1, 0.95, 0.95],
+  [-5.45, 4.45, 0.8, 0.8],
+  [0.85, 4.3, 0.9, 0.9],
+]
+
+/** The ceiling and right wall are visible from inside, including at the opening room camera. */
+const RoomShell = memo(function RoomShell({ surfaces }: { surfaces: StudioSurfaces }) {
+  const { oak: floor, 'oak-data': finish, 'wool-data': fabric, 'plaster-data': plaster } = surfaces
+  const contact = useMemo(() => contactTexture(), [])
+  const ceilingY = 4.97
+  const rightX = ROOM.cx + ROOM.w / 2
+  useEffect(() => () => contact.dispose(), [contact])
   return (
     <group>
       {/* the whole room stands on a thick diorama base, so the floor reads as a slab; the floor runs
@@ -282,15 +350,48 @@ const RoomShell = memo(function RoomShell() {
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROOM.cx, 0, ROOM.cz]} receiveShadow>
         <planeGeometry args={[ROOM.w, ROOM.d]} />
-        <meshStandardMaterial map={floor} roughness={0.9} />
+        <meshStandardMaterial
+          key={`${floor?.uuid}:${finish?.uuid}`}
+          color={floor ? '#ffffff' : C.floor}
+          map={floor}
+          roughness={finish ? 1 : 0.55}
+          roughnessMap={finish}
+          bumpMap={finish}
+          bumpScale={0.004}
+        />
       </mesh>
+      {ROOM_CONTACTS.map(([x, z, width, depth]) => (
+        <mesh key={`${x},${z}`} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.002, z]} raycast={ignoreRaycast}>
+          <planeGeometry args={[width, depth]} />
+          <meshBasicMaterial map={contact} transparent depthWrite={false} opacity={0.61} />
+        </mesh>
+      ))}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[ROOM.cx, ceilingY, ROOM.cz]} raycast={ignoreRaycast}>
+        <planeGeometry args={[ROOM.w, ROOM.d]} />
+        <meshStandardMaterial key={plaster?.uuid} color="#797774" roughness={0.88} bumpMap={plaster} bumpScale={0.002} />
+      </mesh>
+      {/* One-sided lining joins the ceiling from inside without masking views or hits from outside. */}
+      <group position={[rightX, 0, ROOM.cz]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh position={[0, ceilingY / 2, 0]} raycast={ignoreRaycast}>
+          <planeGeometry args={[ROOM.d, ceilingY]} />
+          <meshStandardMaterial key={plaster?.uuid} color={C.wall} roughness={0.82} bumpMap={plaster} bumpScale={0.005} />
+        </mesh>
+        <mesh position={[0, 0.55, 0.01]} raycast={ignoreRaycast}>
+          <planeGeometry args={[ROOM.d, 1.1]} />
+          <meshStandardMaterial color={C.wainscot} roughness={0.88} />
+        </mesh>
+        <mesh position={[0, 1.12, 0.018]} raycast={ignoreRaycast}>
+          <planeGeometry args={[ROOM.d, 0.07]} />
+          <meshStandardMaterial color={C.trim} roughness={0.83} />
+        </mesh>
+      </group>
 
       {/* back and left walls, with a darker wainscot band like the reference room */}
-      <Box position={[ROOM.cx, 2.5, -6.1]} size={[ROOM.w + 0.4, 5, 0.2]} color={C.wall} />
+      <Box position={[ROOM.cx, 2.5, -6.1]} size={[ROOM.w + 0.4, 5, 0.2]} color={C.wall} roughness={0.82} bumpMap={plaster} bumpScale={0.005} />
       <Box position={[ROOM.cx, 0.55, -5.98]} size={[ROOM.w + 0.2, 1.1, 0.06]} color={C.wainscot} />
       <Box position={[ROOM.cx, 1.12, -5.96]} size={[ROOM.w + 0.2, 0.07, 0.1]} color={C.trim} />
 
-      <Box position={[-6.1, 2.5, ROOM.cz]} size={[0.2, 5, ROOM.d + 0.4]} color={C.wall} />
+      <Box position={[-6.1, 2.5, ROOM.cz]} size={[0.2, 5, ROOM.d + 0.4]} color={C.wall} roughness={0.82} bumpMap={plaster} bumpScale={0.005} />
       <Box position={[-5.98, 0.55, ROOM.cz]} size={[0.06, 1.1, ROOM.d + 0.2]} color={C.wainscot} />
       <Box position={[-5.96, 1.12, ROOM.cz]} size={[0.1, 0.07, ROOM.d + 0.2]} color={C.trim} />
 
@@ -299,9 +400,9 @@ const RoomShell = memo(function RoomShell() {
       <Box position={[-5.92, 0.06, ROOM.cz]} size={[0.08, 0.12, ROOM.d + 0.2]} color={C.trim} />
 
       {/* rug: pulled up toward the desk and the shelf, clear of the lounge rug on its right */}
-      <Box position={[-1.0, 0.02, -0.35]} size={[4.4, 0.04, 3.8]} color={C.rug} />
-      <Box position={[-1.0, 0.045, -0.35]} size={[3.9, 0.01, 3.3]} color={C.rugTrim} />
-      <Box position={[-1.0, 0.052, -0.35]} size={[3.5, 0.01, 2.9]} color={C.rug} />
+      <Box position={[-1.0, 0.02, -0.35]} size={[4.4, 0.04, 3.8]} color={C.rug} bumpMap={fabric} bumpScale={0.003} />
+      <Box position={[-1.0, 0.045, -0.35]} size={[3.9, 0.01, 3.3]} color={C.rugTrim} bumpMap={fabric} bumpScale={0.003} />
+      <Box position={[-1.0, 0.052, -0.35]} size={[3.5, 0.01, 2.9]} color={C.rug} bumpMap={fabric} bumpScale={0.003} />
     </group>
   )
 })
@@ -616,10 +717,12 @@ const PC_EDGES: { at: Vec3; size: Vec3 }[] = [
 ]
 
 const Desk = memo(function Desk({
+  surfaces,
   onPick,
   onHover,
   onLook,
 }: {
+  surfaces: StudioSurfaces
   onPick: (id: StationId) => void
   onHover: (label: string | null, x: number, y: number) => void
   onLook: (view: 'terminal' | 'sideboard' | 'billiards') => void
@@ -637,6 +740,7 @@ const Desk = memo(function Desk({
   const live = terminalScreen()
   const termPaint = useRef(0)
   const phone = useMemo(() => phoneTexture(), [])
+  const { desk: wood, 'desk-data': deskFinish } = surfaces
 
   useFrame(({ clock, camera, size }, delta) => {
     const t = clock.elapsedTime
@@ -688,7 +792,16 @@ const Desk = memo(function Desk({
     <Hotspot station="projects" label="Projects — the screens" onPick={onPick} onHover={onHover}>
       <group>
         {/* desk: narrower than the old workbench, angled like a gaming setup */}
-        <Box position={[1.4, 1.0, -4.62]} size={[3.3, 0.08, 1.12]} color={C.wood} />
+        <Box
+          position={[1.4, 1.0, -4.62]}
+          size={[3.3, 0.08, 1.12]}
+          color={wood ? '#ffffff' : C.wood}
+          map={wood}
+          roughness={deskFinish ? 1 : 0.55}
+          roughnessMap={deskFinish}
+          bumpMap={deskFinish}
+          bumpScale={0.004}
+        />
         <Box position={[1.4, 0.98, -4.62]} size={[3.24, 0.02, 1.06]} color="#1d2733" />
         {/* LED strips under the front lip and along the back edge */}
         {([
@@ -709,6 +822,25 @@ const Desk = memo(function Desk({
         <Box position={[-0.14, 0.48, -4.62]} size={[0.1, 0.96, 1.02]} color={C.woodDark} />
         <Box position={[2.94, 0.48, -4.62]} size={[0.1, 0.96, 1.02]} color={C.woodDark} />
         <Box position={[1.4, 0.6, -5.1]} size={[3.06, 0.72, 0.06]} color={C.woodDark} />
+
+        {/* Low task lamp beside the terminal, clear of both screens. */}
+        <group position={[-0.07, 1.04, -4.72]}>
+          <mesh position={[0, 0.023, 0]} castShadow>
+            <cylinderGeometry args={[0.125, 0.14, 0.046, 24]} />
+            <meshStandardMaterial color="#264342" metalness={0.28} roughness={0.46} />
+          </mesh>
+          <Box position={[0, 0.26, 0]} size={[0.027, 0.45, 0.027]} color="#8b6947" metalness={0.4} />
+          <Box position={[0, 0.46, 0.13]} size={[0.026, 0.027, 0.28]} color="#8b6947" metalness={0.4} />
+          <mesh position={[0, 0.43, 0.24]} castShadow>
+            <cylinderGeometry args={[0.065, 0.145, 0.12, 24, 1, true]} />
+            <meshStandardMaterial color="#20433d" side={THREE.DoubleSide} metalness={0.2} roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.371, 0.24]}>
+            <sphereGeometry args={[0.047, 12, 8]} />
+            <meshBasicMaterial color="#ffdbab" />
+          </mesh>
+          <pointLight position={[0, 0.32, 0.24]} intensity={2.6} distance={2.2} color="#ffca8f" />
+        </group>
 
         {/* main monitor: short arm, so the panel sits just above the desk */}
         <Box position={[1.95, 1.06, -4.92]} size={[0.42, 0.04, 0.28]} color={C.metal} />
@@ -1407,7 +1539,7 @@ const Poster = memo(function Poster({
       {texture && (
         <mesh position={[0, 0, 0.04]}>
           <planeGeometry args={[1.34, 1.34]} />
-          <meshStandardMaterial map={texture} roughness={0.8} />
+          <meshStandardMaterial map={texture} color="#e4e4e4" roughness={0.94} />
         </mesh>
       )}
     </group>
@@ -1484,8 +1616,7 @@ const Window = memo(function Window({ onHover }: { onHover: (label: string | nul
           map={sky}
           emissive="#ffffff"
           emissiveMap={sky}
-          emissiveIntensity={0.35}
-          toneMapped={false}
+          emissiveIntensity={0.14}
         />
       </mesh>
       <Box position={[0, 0.02, 0.07]} size={[0.06, 2.3, 0.02]} color={C.trim} />
@@ -1789,7 +1920,7 @@ const FairyLights = memo(function FairyLights({ animate }: { animate: boolean })
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, BULBS]}>
       <sphereGeometry args={[0.035, 12, 8]} />
-      <meshBasicMaterial toneMapped={false} />
+      <meshBasicMaterial color="#dcdcdc" toneMapped={false} />
     </instancedMesh>
   )
 })
@@ -1945,22 +2076,55 @@ const WallClock = memo(function WallClock() {
   )
 })
 
-/** Gallery bar above the certificate frames: the awards wall gets the same warmth as the desk. */
-const GalleryLight = memo(function GalleryLight() {
+type LampHover = HotspotProps['onHover']
+
+function useLampSwitch(label: string, onHover: LampHover) {
+  const [on, setOn] = useState(true)
+  const leave = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(leave.current), [])
+  return {
+    on,
+    events: {
+      onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation()
+        window.clearTimeout(leave.current)
+        onHover(
+          `${label} — switch it ${on ? 'off' : 'on'}`,
+          e.nativeEvent.clientX,
+          e.nativeEvent.clientY
+        )
+      },
+      onPointerOut: (e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation()
+        leave.current = window.setTimeout(() => onHover(null, 0, 0), 90)
+      },
+      onClick: (e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation()
+        if (pointerDrag.moved > 6) return
+        setOn((value) => !value)
+        onHover(null, 0, 0)
+      },
+    },
+  }
+}
+
+/** Gallery bar above the certificate frames. */
+const GalleryLight = memo(function GalleryLight({ onHover }: { onHover: LampHover }) {
+  const { on, events } = useLampSwitch('Gallery light', onHover)
   // one soft strip as long as the bar, aimed down at the frame wall: an even wash with no hot spot
   const wash = useRef<THREE.RectAreaLight>(null)
   useEffect(() => {
-    wash.current?.lookAt(-5.9, 2.7, 2.4)
+    wash.current?.lookAt(-5.98, 2.85, 2.4)
   }, [])
   return (
-    <group position={[-5.78, 3.92, 2.4]}>
+    <group name="gallery-light" position={[-5.78, 3.92, 2.4]} {...events}>
       <rectAreaLight
         ref={wash}
-        position={[0.55, -0.05, 0]}
+        position={[0.1, -0.04, 0]}
         width={4.1}
-        height={0.1}
-        intensity={5.5}
-        color="#ffe9cf"
+        height={0.14}
+        intensity={on ? 13 : 0}
+        color="#ffe4c6"
       />
       <Box
         position={[0, 0.06, 0]}
@@ -1969,13 +2133,13 @@ const GalleryLight = memo(function GalleryLight() {
         metalness={0.3}
         roughness={0.5}
       />
-      <Box position={[0, 0.0, 0]} size={[0.1, 0.05, 4.2]} color="#ffd9a0" />
+      <Box position={[0, 0.0, 0]} size={[0.1, 0.05, 4.2]} color="#777064" />
       <mesh position={[0, -0.02, 0]}>
         <boxGeometry args={[0.08, 0.02, 4.1]} />
         <meshStandardMaterial
-          color="#ffe2b8"
+          color={on ? '#ffe2b8' : '#726d61'}
           emissive="#ffc98a"
-          emissiveIntensity={2.4}
+          emissiveIntensity={on ? 1.45 : 0}
           toneMapped={false}
         />
       </mesh>
@@ -1992,33 +2156,11 @@ const FloorLamp = memo(function FloorLamp({
   onHover,
 }: {
   position: Vec3
-  onHover: (label: string | null, x: number, y: number) => void
+  onHover: LampHover
 }) {
-  const [on, setOn] = useState(true)
-  const leave = useRef<number | undefined>(undefined)
+  const { on, events } = useLampSwitch('Lamp', onHover)
   return (
-    <group
-      position={position}
-      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-        e.stopPropagation()
-        window.clearTimeout(leave.current)
-        onHover(
-          on ? 'Lamp — switch it off' : 'Lamp — switch it on',
-          e.nativeEvent.clientX,
-          e.nativeEvent.clientY
-        )
-      }}
-      onPointerOut={(e) => {
-        e.stopPropagation()
-        leave.current = window.setTimeout(() => onHover(null, 0, 0), 90)
-      }}
-      onClick={(e) => {
-        e.stopPropagation()
-        if (pointerDrag.moved > 6) return
-        setOn((v) => !v)
-        onHover(null, 0, 0)
-      }}
-    >
+    <group position={position} {...events}>
       <mesh position={[0, 0.03, 0]} castShadow>
         <cylinderGeometry args={[0.19, 0.21, 0.06, 32]} />
         <meshStandardMaterial color={C.metal} roughness={0.6} metalness={0.3} />
@@ -2461,6 +2603,7 @@ const pongScreen = () => {
 
 /** Sofa, coffee table and the console — the empty half of the room becomes a lounge. */
 const Lounge = memo(function Lounge({
+  surfaces,
   onTv,
   onTvPick,
   onHover,
@@ -2468,6 +2611,7 @@ const Lounge = memo(function Lounge({
   mode,
   sel,
 }: {
+  surfaces: StudioSurfaces
   onTv: () => void
   onTvPick: (index: number) => void
   onHover: (label: string | null, x: number, y: number) => void
@@ -2475,6 +2619,7 @@ const Lounge = memo(function Lounge({
   mode: TvMode
   sel: number
 }) {
+  const { desk: wood, 'desk-data': woodFinish, 'wool-data': fabric } = surfaces
   const leave = useRef<number | undefined>(undefined)
   const screen = pongScreen()
   const glass = useRef<THREE.Mesh>(null)
@@ -2578,8 +2723,8 @@ const Lounge = memo(function Lounge({
   return (
     <group>
       {/* rug for the seating */}
-      <Box position={[4.25, 0.025, 1.55]} size={[3.1, 0.05, 3.5]} color="#213843" />
-      <Box position={[4.25, 0.055, 1.55]} size={[2.76, 0.012, 3.16]} color="#2e4c57" />
+      <Box position={[4.25, 0.025, 1.55]} size={[3.1, 0.05, 3.5]} color="#213843" bumpMap={fabric} bumpScale={0.003} />
+      <Box position={[4.25, 0.055, 1.55]} size={[2.76, 0.012, 3.16]} color="#2e4c57" bumpMap={fabric} bumpScale={0.003} />
 
       {/* media console facing the sofa; clicking it flies the camera to the screen */}
       <group
@@ -2701,7 +2846,16 @@ const Lounge = memo(function Lounge({
 
       {/* coffee table: sized like the desk, so the lounge doesn't look empty */}
       <group position={[4.35, 0, 1.5]}>
-        <Box position={[0, 0.44, 0]} size={[3.0, 0.08, 1.05]} color={C.wood} />
+        <Box
+          position={[0, 0.44, 0]}
+          size={[3.0, 0.08, 1.05]}
+          color={wood ? '#ffffff' : C.wood}
+          map={wood}
+          roughness={woodFinish ? 1 : 0.55}
+          roughnessMap={woodFinish}
+          bumpMap={woodFinish}
+          bumpScale={0.004}
+        />
         <Box position={[0, 0.32, 0]} size={[2.84, 0.06, 0.92]} color={C.woodDark} />
         {[
           [-1.36, -0.4],
@@ -3448,9 +3602,10 @@ const Dog = memo(function Dog({
 })
 
 /** Pendant lamp over the desk — the room's warm key light. */
-const Pendant = memo(function Pendant() {
+const Pendant = memo(function Pendant({ onHover }: { onHover: LampHover }) {
+  const { on, events } = useLampSwitch('Pendant light', onHover)
   return (
-    <group position={[1.4, 0, -4.4]}>
+    <group name="desk-pendant" position={[1.4, 0, -4.4]} {...events}>
       <mesh position={[0, 4.55, 0]}>
         <cylinderGeometry args={[0.015, 0.015, 1.2, 32]} />
         <meshStandardMaterial color={C.dark} />
@@ -3462,12 +3617,20 @@ const Pendant = memo(function Pendant() {
       <mesh position={[0, 3.74, 0]}>
         <sphereGeometry args={[0.11, 32, 24]} />
         <meshStandardMaterial
-          color="#ffd9a0"
+          color={on ? '#ffd9a0' : '#777067'}
           emissive="#ffc275"
-          emissiveIntensity={2.2}
+          emissiveIntensity={on ? 2.2 : 0}
           toneMapped={false}
         />
       </mesh>
+      <rectAreaLight
+        position={[0, 3.63, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        width={0.84}
+        height={0.65}
+        intensity={on ? 17 : 0}
+        color="#ffe0bd"
+      />
     </group>
   )
 })
@@ -3506,10 +3669,12 @@ export const Room = memo(function Room({
   guestNotes: Note[]
   onSign: () => void
 }) {
+  const surfaces = useSurfaceMaps()
   return (
     <group>
-      <RoomShell />
+      <RoomShell surfaces={surfaces} />
       <Desk
+        surfaces={surfaces}
         onPick={onPick}
         onHover={onHover}
         onLook={onLook}
@@ -3528,6 +3693,7 @@ export const Room = memo(function Room({
 
       <group position={LOUNGE_AT} scale={LOUNGE_SCALE}>
         <Lounge
+          surfaces={surfaces}
           onTv={onTv}
           onTvPick={onTvPick}
           onHover={onHover}
@@ -3542,8 +3708,8 @@ export const Room = memo(function Room({
       <Dog onHover={onHover} />
       <Billiards active={billiardsActive} onLook={onLook} onHover={onHover} />
       <Sideboard onLook={onLook} onHover={onHover} />
-      <GalleryLight />
-      <Pendant />
+      <GalleryLight onHover={onHover} />
+      <Pendant onHover={onHover} />
       <Confetti />
       {particles > 0 && (
         <>

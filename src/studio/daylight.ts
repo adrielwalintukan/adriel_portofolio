@@ -19,7 +19,7 @@ export const phaseAt = (d: Date): Phase => {
  * `window` is what comes through the glass: moonlight at night, sunlight by day.
  */
 export const LIGHT: Record<Phase, { ambient: number; hemi: number; sun: number; bg: string; window: { color: string; intensity: number } }> = {
-  night: { ambient: 0.06, hemi: 0.08, sun: 0.9, bg: '#04070d', window: { color: '#8fa9c8', intensity: 2 } },
+  night: { ambient: 0.09, hemi: 0.1, sun: 1.02, bg: '#060e1b', window: { color: '#94b9ff', intensity: 6 } },
   dawn: { ambient: 0.07, hemi: 0.08, sun: 1.0, bg: '#080d16', window: { color: '#f3c29b', intensity: 4 } },
   day: { ambient: 0.08, hemi: 0.1, sun: 1.1, bg: '#0a1119', window: { color: '#fff2dc', intensity: 9 } },
   dusk: { ambient: 0.07, hemi: 0.09, sun: 1.0, bg: '#070b13', window: { color: '#f0a35e', intensity: 5 } },
