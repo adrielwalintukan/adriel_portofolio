@@ -159,16 +159,8 @@ export const StudioScene = memo(function StudioScene({
         shadow-camera-top={9}
         shadow-camera-bottom={-9}
       />
-      {/* the lamps: pendant over the desk (key), then the window; the floor lamp and TV glow are below */}
-      <pointLight
-        position={[1.4, 3.7, -4.4]}
-        intensity={26}
-        distance={12}
-        decay={2}
-        color="#ffb877"
-      />
       {/* what comes in through the window: moon by night, sun by day */}
-      <pointLight position={[4.0, 3.0, -5.3]} intensity={light.window.intensity} distance={9} decay={2} color={light.window.color} />
+      <rectAreaLight position={[4, 3, -5.82]} rotation={[0, Math.PI, 0]} width={1.65} height={2.2} intensity={light.window.intensity * 0.55} color={light.window.color} />
       {/* lounge: the floor lamp and the glow of a paused game */}
       <pointLight
         position={[3.21, 1.38, 2.11]}

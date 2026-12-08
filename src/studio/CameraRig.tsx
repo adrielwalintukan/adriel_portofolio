@@ -26,6 +26,7 @@ export function CameraRig({ view, reduced, locked }: { view: ViewId; reduced: bo
   const pinch = useRef(0)
   const dragging = useRef(false)
   const last = useRef({ x: 0, y: 0 })
+  const initialized = useRef(false)
   const look = useRef({ x: POSES.room.target[0], y: POSES.room.target[1], z: POSES.room.target[2] })
 
   // a new station starts from a clean view, not from wherever the last drag left the camera
@@ -93,7 +94,7 @@ export function CameraRig({ view, reduced, locked }: { view: ViewId; reduced: bo
     const portrait = perspective.aspect < 1
     const pose = (portrait ? PORTRAIT_POSES : POSES)[view]
     // a phone gets a wider lens instead of a longer one, or the room would be a keyhole
-    const fov = portrait ? 46 : 33
+    const fov = view === 'room' ? (portrait ? 65 : 60) : portrait ? 46 : 33
     if (Math.abs(perspective.fov - fov) > 0.01) {
       perspective.fov = fov
       perspective.updateProjectionMatrix()
@@ -112,7 +113,8 @@ export function CameraRig({ view, reduced, locked }: { view: ViewId; reduced: bo
     const y = ty + radius * Math.cos(phi)
     const z = tz + horizontal * Math.cos(theta)
 
-    if (reduced) {
+    if (reduced || !initialized.current) {
+      initialized.current = true
       camera.position.set(x, y, z)
       camera.lookAt(tx, ty, tz)
       look.current = { x: tx, y: ty, z: tz }

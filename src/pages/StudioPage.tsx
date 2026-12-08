@@ -475,6 +475,13 @@ function StudioPage() {
     return (
       <div className="section-dark grid min-h-[100svh] place-items-center bg-background px-6 text-center">
         <div className="max-w-sm">
+          <img
+            src="/images/adrielos-after-hours.png"
+            alt="After Hours studio"
+            width={1920}
+            height={1200}
+            className="mb-5 h-auto w-full rounded-xl"
+          />
           <h1 className="font-display text-3xl font-black uppercase">3D Studio needs WebGL</h1>
           <p className="mt-3 text-sm text-foreground-muted">
             Your browser has WebGL turned off, so the room can&apos;t render. Turn on hardware
