@@ -32,14 +32,15 @@ export const Navbar = memo(function Navbar() {
           setPastTop(window.scrollY > 20)
 
           const sections = NAV_LINKS.map(link => link.href.substring(1))
-          const current = sections.find(section => {
+          // the last match wins: Experience sits inside About, and should light up once it is reached
+          const current = sections.filter(section => {
             const el = document.getElementById(section)
             if (el) {
               const rect = el.getBoundingClientRect()
               return rect.top <= 100 && rect.bottom >= 100
             }
             return false
-          })
+          }).pop()
           if (current) setActiveSection(current)
 
           ticking = false
