@@ -4,7 +4,10 @@ import * as THREE from 'three'
  * The character's arm rig: where a shoulder sits and how long the upper arm and forearm are. Character.tsx builds
  * its arms from these numbers, so the poses below (and the test that checks them) describe the real rig.
  */
-export const ARM = { x: 0.295, y: 1.36, upper: 0.32, hand: 0.27 }
+export const ARM = { x: 0.315, y: 1.483, upper: 0.375, hand: 0.315 }
+export const SEAT_DROP = 0.24
+// Keyboard top is 1.088 m above the floor. Leave room for the fingers below the palm.
+export const TYPE_POSE: ArmPose = { sx: -1.1, sz: 0.27, ex: -0.64 }
 
 /** Shoulder rotation about x (forward swing) and z (out to the side), and elbow bend about x. */
 export type ArmPose = { sx: number; sz: number; ex: number }
@@ -29,9 +32,9 @@ export const handAt = (side: Side, pose: ArmPose) => jointsAt(side, pose).hand
 
 /** Reading: both hands together in front of the chest, holding the open book between them. */
 export const READ_POSE: Record<Side, ArmPose> = {
-  L: { sx: -0.46, sz: 0.36, ex: -1.52 },
-  R: { sx: -0.46, sz: -0.36, ex: -1.52 },
+  L: { sx: -0.55, sz: 0.275, ex: -1.14 },
+  R: { sx: -0.55, sz: -0.275, ex: -1.14 },
 }
 /** Carrying: the right hand holds the closed book in front of the hip; the left arm swings as usual. */
-export const CARRY_POSE: ArmPose = { sx: -0.02, sz: -0.1, ex: -1.34 }
+export const CARRY_POSE: ArmPose = { sx: -0.12, sz: 0.02, ex: -1.24 }
 

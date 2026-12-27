@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { ARM, CARRY_POSE, READ_POSE } from './armpose'
+import { Detail } from './Atelier'
+import { ARM, CARRY_POSE, READ_POSE, SEAT_DROP, TYPE_POSE } from './armpose'
 import { charPos, dogPet, pointerDrag } from './data'
 
 // dressed like the portrait on the wall: red jacket with black shoulders and white piping, black tee
@@ -64,9 +65,9 @@ type Spot = { x: number; z: number; yaw: number; act: Act; hold: number; book?: 
 const GREET: Spot = { x: 0.7, z: 2.05, yaw: 0.42, act: 'stand', hold: 0 }
 
 // close enough to the desk that his hands rest on the keyboard
-const SEAT: Spot = { x: 1.3, z: -3.7, yaw: Math.PI, act: 'sit', hold: 14 }
+const SEAT: Spot = { x: 1.3, z: -3.62, yaw: Math.PI, act: 'sit', hold: 14 }
 // beside the chair, before the point where he starts lowering onto it
-const BESIDE_SEAT: Spot = { x: 0.48, z: -3.6, yaw: Math.PI, act: 'stand', hold: 0.3 }
+const BESIDE_SEAT: Spot = { x: 0.48, z: -3.62, yaw: Math.PI, act: 'stand', hold: 0.3 }
 // in front of the sideboard under the awards wall, well clear of its worktop
 const SIDEBOARD: Spot = { x: -4.5, z: 2.3, yaw: -Math.PI / 2, act: 'stand', hold: 6 }
 // the spot beside the chair (0.83 m out) is just inside this, so he already faces the desk when he gets there
@@ -95,11 +96,10 @@ const ROUTINE: Spot[] = [
 ]
 
 const HIP_Y = 0.95
+const TORSO_HEIGHT_SCALE = 1.3
 // crouched to pet the dog: thighs forward, shins back, hips 0.62 m lower; he stands this far in front of it
 const CROUCH_DROP = 0.62
 const PET_GAP = 1.05
-// shallow enough that he sits tall on the seat instead of sinking into the chair
-const SEAT_DROP = 0.24
 // the bean bag is lower than the chair: he sinks in so his feet still reach the floor
 const BEAN_DROP = 0.4
 
@@ -170,7 +170,7 @@ interface CharacterProps {
 }
 
 /**
- * Adriel, built from rounded primitives: he walks the room, sits down at the desk,
+ * Adriel: he walks the room, sits down at the desk,
  * browses the shelf, turns his head toward the pointer and waves when greeted.
  */
 export const Character = memo(function Character({ onPick, onHover, greetKey, focus, away, reduced }: CharacterProps) {
@@ -335,33 +335,33 @@ export const Character = memo(function Character({ onPick, onHover, greetKey, fo
 
     // --- arms ---------------------------------------------------------------
     const armSwing = Math.sin(a.step) * 0.5 * a.walk
-    // seated, upper arms reach well forward and forearms tilt up a little, so the hands rest on the keys
-    // (shoulder ~1.12 m seated, key tops ~1.09 m); fingers tap
+    const shoulderSpread = THREE.MathUtils.lerp(0.16, -TYPE_POSE.sz, sit)
+    // Keep both wrists above the keyboard while the elbows animate the keystrokes.
     const tap = (phase: number) => Math.sin(t * 15 + phase) * 0.07 * sit
     if (shoulderL.current) {
       // crouched, the left hand rests forward on his knee
-      shoulderL.current.rotation.x = damp(shoulderL.current.rotation.x, (-1.38 * sit - 0.7 * crouch - armSwing) * (1 - wl) + READ_POSE.L.sx * wl, 9, dt)
-      shoulderL.current.rotation.z = damp(shoulderL.current.rotation.z, (-0.16 + 0.3 * sit) * (1 - wl) + READ_POSE.L.sz * wl, 9, dt)
+      shoulderL.current.rotation.x = damp(shoulderL.current.rotation.x, (TYPE_POSE.sx * sit - 0.7 * crouch - armSwing) * (1 - wl) + READ_POSE.L.sx * wl, 9, dt)
+      shoulderL.current.rotation.z = damp(shoulderL.current.rotation.z, -shoulderSpread * (1 - wl) + READ_POSE.L.sz * wl, 9, dt)
     }
     if (elbowL.current) {
       elbowL.current.rotation.z = damp(elbowL.current.rotation.z, 0, 9, dt)
-      elbowL.current.rotation.x = damp(elbowL.current.rotation.x, (-0.6 + tap(0)) * sit * (1 - wl) + READ_POSE.L.ex * wl, 14, dt)
+      elbowL.current.rotation.x = damp(elbowL.current.rotation.x, (TYPE_POSE.ex + tap(0)) * sit * (1 - wl) + READ_POSE.L.ex * wl, 14, dt)
     }
 
     const since = performance.now() / 1000 - waveAt.current
     const waving = since < 1.9
     if (shoulderR.current) {
       // +z lifts the right arm outward and up: the old -z value folded it across his chest
-      const shoulderZ = waving ? 2.3 + Math.sin(since * 13) * 0.12 : (0.16 - 0.3 * sit) * (1 - hold) + (CARRY_POSE.sz * (1 - rb) + READ_POSE.R.sz * rb) * hold + 0.5 * reach
+      const shoulderZ = waving ? 2.3 + Math.sin(since * 13) * 0.12 : shoulderSpread * (1 - hold) + (CARRY_POSE.sz * (1 - rb) + READ_POSE.R.sz * rb) * hold + 0.5 * reach
       shoulderR.current.rotation.z = damp(shoulderR.current.rotation.z, shoulderZ, waving ? 18 : 10, dt)
       // petting: the right arm reaches down to the dog's head and pats it
-      const pat = (-1.3 + Math.sin(t * 7) * 0.12) * crouch
-      shoulderR.current.rotation.x = damp(shoulderR.current.rotation.x, waving ? 0 : (-1.38 * sit + pat + armSwing) * (1 - hold) + (CARRY_POSE.sx * (1 - rb) + READ_POSE.R.sx * rb) * hold - 1.7 * reach, 10, dt)
+      const pat = (-1.15 + Math.sin(t * 7) * 0.12) * crouch
+      shoulderR.current.rotation.x = damp(shoulderR.current.rotation.x, waving ? 0 : (TYPE_POSE.sx * sit + pat + armSwing) * (1 - hold) + (CARRY_POSE.sx * (1 - rb) + READ_POSE.R.sx * rb) * hold - 1.7 * reach, 10, dt)
     }
     if (elbowR.current) {
       const elbowZ = waving ? 0.72 + Math.sin(since * 14) * 0.3 : 0
       elbowR.current.rotation.z = damp(elbowR.current.rotation.z, elbowZ, waving ? 20 : 9, dt)
-      elbowR.current.rotation.x = damp(elbowR.current.rotation.x, waving ? 0 : (-0.6 + tap(1.7)) * sit * (1 - hold) + (CARRY_POSE.ex * (1 - rb) + READ_POSE.R.ex * rb) * hold, 14, dt)
+      elbowR.current.rotation.x = damp(elbowR.current.rotation.x, waving ? 0 : (TYPE_POSE.ex + tap(1.7)) * sit * (1 - hold) + (CARRY_POSE.ex * (1 - rb) + READ_POSE.R.ex * rb) * hold, 14, dt)
     }
 
     // the book lives in his hands: carried in the right one, held between both when he reads
@@ -418,11 +418,15 @@ export const Character = memo(function Character({ onPick, onHover, greetKey, fo
         [0.115, hipR, kneeR],
       ] as const).map(([x, hip, knee]) => (
         <group key={x} ref={hip} position={[x, HIP_Y, 0]}>
-          <Capsule r={0.097} len={0.28} color={PANTS} position={[0, -0.23, 0]} />
+          <Detail name="Trouser">
+            <Capsule r={0.097} len={0.28} color={PANTS} position={[0, -0.23, 0]} />
+          </Detail>
           <group ref={knee} position={[0, -0.46, 0]}>
-            <Capsule r={0.084} len={0.26} color={PANTS} position={[0, -0.2, 0]} />
-            <Capsule r={0.08} len={0.16} color={SHOE} position={[0, -0.4, 0.06]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 1, 0.85]} />
-            <Capsule r={0.082} len={0.17} color={SOLE} position={[0, -0.455, 0.06]} rotation={[Math.PI / 2, 0, 0]} scale={[1.08, 1, 0.32]} />
+            <Detail name="Runner">
+              <Capsule r={0.084} len={0.26} color={PANTS} position={[0, -0.2, 0]} />
+              <Capsule r={0.08} len={0.16} color={SHOE} position={[0, -0.4, 0.06]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 1, 0.85]} />
+              <Capsule r={0.082} len={0.17} color={SOLE} position={[0, -0.455, 0.06]} rotation={[Math.PI / 2, 0, 0]} scale={[1.08, 1, 0.32]} />
+            </Detail>
           </group>
         </group>
       ))}
@@ -442,158 +446,172 @@ export const Character = memo(function Character({ onPick, onHover, greetKey, fo
         ))}
       </group>
 
-      {/* hips */}
-      <mesh position={[0, 0.98, 0]} scale={[1, 0.62, 0.86]} castShadow>
-        <sphereGeometry args={[0.2, 32, 24]} />
-        <meshStandardMaterial color={PANTS} roughness={0.9} />
-      </mesh>
+      {/* Scale the jacket and accessories around the waist so the belt stays on the hips. */}
+      <group position={[0, HIP_Y * (1 - TORSO_HEIGHT_SCALE), 0]} scale={[1.11, TORSO_HEIGHT_SCALE, 1.09]}>
+        <Detail name="Windbreaker">
+          {/* hips */}
+          <mesh position={[0, 0.98, 0]} scale={[1, 0.62, 0.86]} castShadow>
+            <sphereGeometry args={[0.2, 32, 24]} />
+            <meshStandardMaterial color={PANTS} roughness={0.9} />
+          </mesh>
 
-      {/* jacket: red body; the shoulders, sleeves and collar are black */}
-      <Capsule r={0.218} len={0.22} color={JACKET} position={[0, 1.17, 0]} scale={[1.12, 1, 0.8]} />
-      {/* white piping running down from each shoulder */}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.17, 1.24, 0.135]} rotation={[-0.3, side * 0.5, side * 0.25]}>
-          <boxGeometry args={[0.01, 0.2, 0.008]} />
-          <meshStandardMaterial color={PIPING} roughness={0.6} />
+          {/* jacket: red body; the shoulders, sleeves and collar are black */}
+          <Capsule r={0.218} len={0.22} color={JACKET} position={[0, 1.17, 0]} scale={[1.12, 1, 0.8]} />
+          {/* white piping running down from each shoulder */}
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[side * 0.17, 1.24, 0.135]} rotation={[-0.3, side * 0.5, side * 0.25]}>
+              <boxGeometry args={[0.01, 0.2, 0.008]} />
+              <meshStandardMaterial color={PIPING} roughness={0.6} />
+            </mesh>
+          ))}
+          {/* open front: the black tee between two zip edges */}
+          <mesh position={[0, 1.24, 0.158]} rotation={[-0.1, 0, 0]} scale={[1, 1, 0.22]}>
+            <capsuleGeometry args={[0.045, 0.16, 8, 16]} />
+            <meshStandardMaterial color={TEE} roughness={0.95} />
+          </mesh>
+          {[-0.06, 0.06].map((x) => (
+            <mesh key={x} position={[x, 1.17, 0.174]} rotation={[-0.06, 0, 0]}>
+              <boxGeometry args={[0.012, 0.36, 0.01]} />
+              <meshStandardMaterial color={JACKET_DARK} roughness={0.5} />
+            </mesh>
+          ))}
+          <mesh position={[0.02, 1.16, 0.185]} rotation={[-0.05, 0, 0.72]}>
+            <boxGeometry args={[0.05, 0.6, 0.014]} />
+            <meshStandardMaterial color={STRAP} roughness={0.7} />
+          </mesh>
+          <mesh position={[-0.07, 1.25, 0.192]} rotation={[-0.05, 0, 0.72]}>
+            <boxGeometry args={[0.064, 0.05, 0.016]} />
+            <meshStandardMaterial color="#3a3d44" roughness={0.4} metalness={0.4} />
+          </mesh>
+        </Detail>
+        {/* hood bunched at the back of the neck: red shell, black lining */}
+        <mesh position={[0, 1.38, -0.14]} scale={[1, 0.62, 0.85]} castShadow>
+          <sphereGeometry args={[0.19, 32, 24]} />
+          <meshStandardMaterial color={JACKET} roughness={0.85} />
         </mesh>
-      ))}
-      {/* open front: the black tee between two zip edges */}
-      <mesh position={[0, 1.24, 0.158]} rotation={[-0.1, 0, 0]} scale={[1, 1, 0.22]}>
-        <capsuleGeometry args={[0.045, 0.16, 8, 16]} />
-        <meshStandardMaterial color={TEE} roughness={0.95} />
-      </mesh>
-      {[-0.06, 0.06].map((x) => (
-        <mesh key={x} position={[x, 1.17, 0.174]} rotation={[-0.06, 0, 0]}>
-          <boxGeometry args={[0.012, 0.36, 0.01]} />
-          <meshStandardMaterial color={JACKET_DARK} roughness={0.5} />
+        <mesh position={[0, 1.42, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 0.9, 1]}>
+          <torusGeometry args={[0.1, 0.03, 12, 40]} />
+          <meshStandardMaterial color={JACKET_DARK} roughness={0.85} />
         </mesh>
-      ))}
-      {/* hood bunched at the back of the neck: red shell, black lining */}
-      <mesh position={[0, 1.38, -0.14]} scale={[1, 0.62, 0.85]} castShadow>
-        <sphereGeometry args={[0.19, 32, 24]} />
-        <meshStandardMaterial color={JACKET} roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 1.42, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 0.9, 1]}>
-        <torusGeometry args={[0.1, 0.03, 12, 40]} />
-        <meshStandardMaterial color={JACKET_DARK} roughness={0.85} />
-      </mesh>
-      {/* sling bag: a strap across the chest with a buckle, the pouch at his right hip */}
-      <mesh position={[0.02, 1.16, 0.185]} rotation={[-0.05, 0, 0.72]}>
-        <boxGeometry args={[0.05, 0.6, 0.014]} />
-        <meshStandardMaterial color={STRAP} roughness={0.7} />
-      </mesh>
-      <mesh position={[-0.07, 1.25, 0.192]} rotation={[-0.05, 0, 0.72]}>
-        <boxGeometry args={[0.064, 0.05, 0.016]} />
-        <meshStandardMaterial color="#3a3d44" roughness={0.4} metalness={0.4} />
-      </mesh>
-      <mesh position={[0.22, 0.98, 0.09]} rotation={[0, -0.5, 0]} scale={[1, 0.75, 0.55]} castShadow>
-        <capsuleGeometry args={[0.07, 0.08, 8, 16]} />
-        <meshStandardMaterial color={STRAP} roughness={0.7} />
-      </mesh>
-
+        {/* sling bag: the pouch at his right hip */}
+        <mesh position={[0.22, 0.98, 0.09]} rotation={[0, -0.5, 0]} scale={[1, 0.75, 0.55]} castShadow>
+          <capsuleGeometry args={[0.07, 0.08, 8, 16]} />
+          <meshStandardMaterial color={STRAP} roughness={0.7} />
+        </mesh>
+      </group>
       {/* arms: black shoulders, red forearms with a cuff, hands */}
       {([
         [-ARM.x, shoulderL, elbowL, handL],
         [ARM.x, shoulderR, elbowR, handR],
       ] as const).map(([x, shoulder, elbow, hand]) => (
         <group key={x} ref={shoulder} position={[x, ARM.y, 0]}>
-          <mesh position={[0, -0.01, 0]} castShadow>
-            <sphereGeometry args={[0.094, 32, 24]} />
-            <meshStandardMaterial color={JACKET_DARK} roughness={0.85} />
-          </mesh>
-          <Capsule r={0.077} len={0.16} color={JACKET_DARK} position={[0, -0.16, 0]} />
+          <group scale={[1, ARM.upper / 0.32, 1]}>
+            <Detail name="Sleeve">
+              <mesh position={[0, -0.01, 0]} castShadow>
+                <sphereGeometry args={[0.094, 32, 24]} />
+                <meshStandardMaterial color={JACKET_DARK} roughness={0.85} />
+              </mesh>
+              <Capsule r={0.077} len={0.16} color={JACKET_DARK} position={[0, -0.16, 0]} />
+            </Detail>
+          </group>
           <group ref={elbow} position={[0, -ARM.upper, 0]}>
             {/* where the book is held */}
             <group ref={hand} position={[0, -ARM.hand, 0]} />
-            <Capsule r={0.068} len={0.1} color={JACKET} position={[0, -0.08, 0]} />
-            <mesh position={[0, -0.2, 0]}>
-              <cylinderGeometry args={[0.07, 0.07, 0.04, 32]} />
-              <meshStandardMaterial color={JACKET_DARK} roughness={0.84} />
-            </mesh>
-            <mesh position={[0, -0.25, 0]} scale={[0.9, 1.1, 0.75]} castShadow>
-              <sphereGeometry args={[0.058, 32, 24]} />
-              <meshStandardMaterial color={SKIN} roughness={0.75} />
-            </mesh>
+            <group scale={[1, ARM.hand / 0.27, 1]}>
+              <Detail name="Cuff" scale={[Math.sign(x), 1, 1]}>
+                <Capsule r={0.068} len={0.1} color={JACKET} position={[0, -0.08, 0]} />
+                <mesh position={[0, -0.2, 0]}>
+                  <cylinderGeometry args={[0.07, 0.07, 0.04, 32]} />
+                  <meshStandardMaterial color={JACKET_DARK} roughness={0.84} />
+                </mesh>
+                <mesh position={[0, -0.25, 0]} scale={[0.9, 1.1, 0.75]} castShadow>
+                  <sphereGeometry args={[0.058, 32, 24]} />
+                  <meshStandardMaterial color={SKIN} roughness={0.75} />
+                </mesh>
+              </Detail>
+            </group>
           </group>
         </group>
       ))}
 
       {/* neck + head */}
-      <Capsule r={0.072} len={0.08} color={SKIN} position={[0, 1.46, 0]} />
-      <group ref={head} position={[0, 1.67, 0]} scale={0.93}>
-        {/* one continuous head: a sphere whose lower half narrows into a jaw and chin, so there is no seam or tone change */}
-        <mesh geometry={HEAD_GEOMETRY} scale={[0.92, 1.0, 0.95]} castShadow>
-          <meshStandardMaterial color={SKIN} roughness={0.7} emissive={SKIN} emissiveIntensity={FACE_GLOW} />
-        </mesh>
+      <Capsule r={0.077} len={0.12} color={SKIN} position={[0, 1.64, 0]} />
+      <group ref={head} position={[0, 1.809, 0]} scale={0.69}>
+        <Detail name="Portrait">
+          {/* one continuous head: a sphere whose lower half narrows into a jaw and chin, so there is no seam or tone change */}
+          <mesh geometry={HEAD_GEOMETRY} scale={[0.92, 1.0, 0.95]} castShadow>
+            <meshStandardMaterial color={SKIN} roughness={0.7} emissive={SKIN} emissiveIntensity={FACE_GLOW} />
+          </mesh>
 
-        {/* hair: a cap and a back mass, then tousled tufts all round and a fringe on the forehead */}
-        <mesh position={[0, 0.02, -0.01]} rotation={[-0.12, 0, 0]} castShadow>
-          <sphereGeometry args={[0.262, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.36]} />
-          <meshStandardMaterial color={HAIR} roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 0.01, -0.02]} scale={[1.05, 1.0, 1]} castShadow>
-          <sphereGeometry args={[0.252, 48, 36, Math.PI, Math.PI]} />
-          <meshStandardMaterial color={HAIR} roughness={0.8} side={THREE.DoubleSide} />
-        </mesh>
-        {TUFTS.map((tuft, i) => (
-          <group key={i} rotation={[0, tuft.yaw, 0]}>
-            <group rotation={[tuft.tilt, 0, 0]}>
-              <mesh position={[0, 0.24, 0]} rotation={[tuft.lay, 0, tuft.twist]} scale={[tuft.w, tuft.len, tuft.w * 0.7]} castShadow>
-                <sphereGeometry args={[1, 24, 16]} />
+          {/* hair: a cap and a back mass, then tousled tufts all round and a fringe on the forehead */}
+          <mesh position={[0, 0.02, -0.01]} rotation={[-0.12, 0, 0]} castShadow>
+            <sphereGeometry args={[0.262, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.36]} />
+            <meshStandardMaterial color={HAIR} roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 0.01, -0.02]} scale={[1.05, 1.0, 1]} castShadow>
+            <sphereGeometry args={[0.252, 48, 36, Math.PI, Math.PI]} />
+            <meshStandardMaterial color={HAIR} roughness={0.8} side={THREE.DoubleSide} />
+          </mesh>
+          {TUFTS.map((tuft, i) => (
+            <group key={i} rotation={[0, tuft.yaw, 0]}>
+              <group rotation={[tuft.tilt, 0, 0]}>
+                <mesh position={[0, 0.24, 0]} rotation={[tuft.lay, 0, tuft.twist]} scale={[tuft.w, tuft.len, tuft.w * 0.7]} castShadow>
+                  <sphereGeometry args={[1, 24, 16]} />
+                  <meshStandardMaterial color={HAIR} roughness={0.8} />
+                </mesh>
+              </group>
+            </group>
+          ))}
+          {/* short sideburns in front of the ears */}
+          {[-0.2, 0.2].map((x) => (
+            <Ball key={x} r={0.05} color={HAIR} position={[x, 0.02, 0.02]} scale={[0.3, 1, 0.6]} roughness={0.8} />
+          ))}
+
+          {/* ears */}
+          {[-0.226, 0.226].map((x) => (
+            <Ball key={x} r={0.066} color={SKIN} position={[x, -0.02, -0.02]} scale={[0.4, 0.8, 0.66]} roughness={0.72} />
+          ))}
+
+          {/* eyes: almond whites, dark brown irises, a catch-light, and a lash line on top */}
+          {[-0.082, 0.082].map((x) => (
+            <group key={x}>
+              <mesh position={[x, 0.02, 0.205]} scale={[1, 0.72, 0.42]}>
+                <sphereGeometry args={[0.041, 32, 24]} />
+                <meshStandardMaterial color="#f4f1ec" roughness={0.3} />
+              </mesh>
+              <mesh position={[x + Math.sign(x) * 0.003, 0.018, 0.219]} scale={[1, 1, 0.6]}>
+                <sphereGeometry args={[0.021, 24, 16]} />
+                <meshStandardMaterial color="#2a1a12" roughness={0.3} />
+              </mesh>
+              <mesh position={[x - 0.004, 0.026, 0.229]}>
+                <sphereGeometry args={[0.0048, 12, 8]} />
+                <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.4} />
+              </mesh>
+              <mesh position={[x, 0.047, 0.212]} rotation={[0.2, 0, Math.PI / 2]}>
+                <capsuleGeometry args={[0.005, 0.058, 6, 12]} />
                 <meshStandardMaterial color={HAIR} roughness={0.8} />
               </mesh>
             </group>
-          </group>
-        ))}
-        {/* short sideburns in front of the ears */}
-        {[-0.2, 0.2].map((x) => (
-          <Ball key={x} r={0.05} color={HAIR} position={[x, 0.02, 0.02]} scale={[0.3, 1, 0.6]} roughness={0.8} />
-        ))}
+          ))}
 
-        {/* ears */}
-        {[-0.226, 0.226].map((x) => (
-          <Ball key={x} r={0.066} color={SKIN} position={[x, -0.02, -0.02]} scale={[0.4, 0.8, 0.66]} roughness={0.72} />
-        ))}
+          {/* thick, slightly arched brows */}
+          {[-0.084, 0.084].map((x) => (
+            <mesh key={x} position={[x, 0.112, 0.214]} rotation={[0.15, 0, Math.PI / 2 - Math.sign(x) * 0.12]} scale={[1, 1, 0.7]}>
+              <capsuleGeometry args={[0.012, 0.06, 8, 16]} />
+              <meshStandardMaterial color={HAIR} roughness={0.85} />
+            </mesh>
+          ))}
 
-        {/* eyes: almond whites, dark brown irises, a catch-light, and a lash line on top */}
-        {[-0.082, 0.082].map((x) => (
-          <group key={x}>
-            <mesh position={[x, 0.02, 0.205]} scale={[1, 0.72, 0.42]}>
-              <sphereGeometry args={[0.041, 32, 24]} />
-              <meshStandardMaterial color="#f4f1ec" roughness={0.3} />
-            </mesh>
-            <mesh position={[x + Math.sign(x) * 0.003, 0.018, 0.219]} scale={[1, 1, 0.6]}>
-              <sphereGeometry args={[0.021, 24, 16]} />
-              <meshStandardMaterial color="#2a1a12" roughness={0.3} />
-            </mesh>
-            <mesh position={[x - 0.004, 0.026, 0.229]}>
-              <sphereGeometry args={[0.0048, 12, 8]} />
-              <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.4} />
-            </mesh>
-            <mesh position={[x, 0.047, 0.212]} rotation={[0.2, 0, Math.PI / 2]}>
-              <capsuleGeometry args={[0.005, 0.058, 6, 12]} />
-              <meshStandardMaterial color={HAIR} roughness={0.8} />
-            </mesh>
-          </group>
-        ))}
-
-        {/* thick, slightly arched brows */}
-        {[-0.084, 0.084].map((x) => (
-          <mesh key={x} position={[x, 0.112, 0.214]} rotation={[0.15, 0, Math.PI / 2 - Math.sign(x) * 0.12]} scale={[1, 1, 0.7]}>
-            <capsuleGeometry args={[0.012, 0.06, 8, 16]} />
-            <meshStandardMaterial color={HAIR} roughness={0.85} />
+          {/* nose and a wide smile pressed onto the face */}
+          <mesh position={[0, -0.04, 0.236]} scale={[0.75, 1.1, 0.8]} castShadow>
+            <sphereGeometry args={[0.026, 24, 16]} />
+            <meshStandardMaterial color={SKIN} roughness={0.7} emissive={SKIN} emissiveIntensity={FACE_GLOW} />
           </mesh>
-        ))}
-
-        {/* nose and a wide smile pressed onto the face */}
-        <mesh position={[0, -0.04, 0.236]} scale={[0.75, 1.1, 0.8]} castShadow>
-          <sphereGeometry args={[0.026, 24, 16]} />
-          <meshStandardMaterial color={SKIN} roughness={0.7} emissive={SKIN} emissiveIntensity={FACE_GLOW} />
-        </mesh>
-        <mesh position={[0, -0.112, 0.205]} rotation={[0.1, 0, -2.57]}>
-          <torusGeometry args={[0.05, 0.007, 12, 32, Math.PI * 0.62]} />
-          <meshStandardMaterial color="#7a3a33" roughness={0.6} />
-        </mesh>
+          <mesh position={[0, -0.112, 0.205]} rotation={[0.1, 0, -2.57]}>
+            <torusGeometry args={[0.05, 0.007, 12, 32, Math.PI * 0.62]} />
+            <meshStandardMaterial color="#7a3a33" roughness={0.6} />
+          </mesh>
+        </Detail>
       </group>
     </group>
   )

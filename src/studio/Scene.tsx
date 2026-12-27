@@ -9,6 +9,7 @@ import { CameraRig } from './CameraRig'
 import { LIGHT, usePhase } from './daylight'
 import { newMonitor, sample, type Monitor, type Quality } from './quality'
 import { Character } from './Character'
+import { Atelier } from './Atelier'
 import { Room } from './Room'
 
 interface SceneProps {
@@ -103,10 +104,6 @@ function Reflections() {
   return null
 }
 
-/**
- * The 3D half of the studio. Everything in here is procedural: no model or texture downloads
- * besides the wall poster, so the whole room is one lazy chunk.
- */
 export const StudioScene = memo(function StudioScene({
   view,
   reduced,
@@ -160,7 +157,7 @@ export const StudioScene = memo(function StudioScene({
         shadow-camera-bottom={-9}
       />
       {/* what comes in through the window: moon by night, sun by day */}
-      <rectAreaLight position={[4, 3, -5.82]} rotation={[0, Math.PI, 0]} width={1.65} height={2.2} intensity={light.window.intensity * 0.55} color={light.window.color} />
+      <rectAreaLight position={[4, 3, -5.82]} rotation={[0, Math.PI, 0]} width={1.65} height={2.2} intensity={light.window.intensity * 0.82} color={light.window.color} />
       {/* lounge: the floor lamp and the glow of a paused game */}
       <pointLight
         position={[3.21, 1.38, 2.11]}
@@ -170,37 +167,39 @@ export const StudioScene = memo(function StudioScene({
         color="#5fb2c8"
       />
 
-      <Suspense fallback={null}>
-        <Room
-          onPick={onPick}
-          onHover={onHover}
-          onPoster={onPoster}
-          onTv={onTv}
-          onTvPick={onTvPick}
-          tvActive={view === 'tv'}
-          tvMode={tvMode}
-          tvSel={tvSel}
-          onLook={onLook}
-          onCert={onCert}
-          guestNotes={guestNotes}
-          onSign={onSign}
-          // phones get the small shadow map, so they get fewer motes too
-          particles={reduced ? 0 : shadowSize > 1024 ? 60 : 20}
+      <Atelier>
+        <Suspense fallback={null}>
+          <Room
+            onPick={onPick}
+            onHover={onHover}
+            onPoster={onPoster}
+            onTv={onTv}
+            onTvPick={onTvPick}
+            tvActive={view === 'tv'}
+            tvMode={tvMode}
+            tvSel={tvSel}
+            onLook={onLook}
+            onCert={onCert}
+            guestNotes={guestNotes}
+            onSign={onSign}
+            // phones get the small shadow map, so they get fewer motes too
+            particles={reduced ? 0 : shadowSize > 1024 ? 60 : 20}
+            reduced={reduced}
+            billiardsActive={view === 'billiards'}
+          />
+        </Suspense>
+        <Character
+          greetKey={greetKey}
+          focus={view === 'about'}
+          away={view === 'sideboard'}
           reduced={reduced}
-          billiardsActive={view === 'billiards'}
+          onPick={() => {
+            onGreet()
+            onPick('about')
+          }}
+          onHover={onHover}
         />
-      </Suspense>
-      <Character
-        greetKey={greetKey}
-        focus={view === 'about'}
-        away={view === 'sideboard'}
-        reduced={reduced}
-        onPick={() => {
-          onGreet()
-          onPick('about')
-        }}
-        onHover={onHover}
-      />
+      </Atelier>
       {quality.hd && (
         <Suspense fallback={null}>
           {/* remounted when the pixel ratio changes, so every render target matches the canvas */}
