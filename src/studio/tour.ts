@@ -11,7 +11,7 @@ export const TOUR: { view: ViewId; caption: string }[] = [
   { view: 'room', caption: `Adriel's studio in ${CONTACT_INFO.city}. A quick look around.` },
   { view: 'projects', caption: `The computer runs AdrielOS: double-click Explorer to browse all ${DESK_PROJECTS.length} projects.` },
   { view: 'terminal', caption: 'The left screen is a real terminal. Type help, or hint to find its secrets.' },
-  { view: 'experience', caption: `Now: ${latest.title} at ${latest.role}. The whole timeline is on the whiteboard.` },
+  { view: 'experience', caption: `I worked as a ${latest.title} at ${latest.role}. The whole timeline is on the whiteboard.` },
   { view: 'skills', caption: `The stack: ${SKILLS_DATA.map((s) => s.category).join(' · ')}.` },
   { view: 'certificates', caption: `${CERTIFICATES_DATA.length} certificates. Click a frame on the wall to open it.` },
   { view: 'about', caption: `${CONTACT_INFO.availability}.` },

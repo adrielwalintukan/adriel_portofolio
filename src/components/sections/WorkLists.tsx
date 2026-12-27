@@ -183,8 +183,13 @@ export function ProjectList({ onPick, onClose }: { onPick: (p: Project) => void;
       preview={(p, settled) =>
         p.video && settled ? (
           <video key={p.id} src={p.video} poster={p.image} muted loop autoPlay playsInline className="aspect-video w-full object-cover" />
-        ) : (
+        ) : p.image ? (
           <img src={p.image} alt="" className="aspect-video w-full object-cover" />
+        ) : (
+          <div className="flex aspect-video flex-col justify-center gap-2 bg-surface p-5">
+            <strong className="font-display text-xl text-accent">{p.title}</strong>
+            <p className="text-sm leading-relaxed text-foreground-muted">{p.description}</p>
+          </div>
         )
       }
     />

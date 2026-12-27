@@ -8,7 +8,7 @@ const MANIFESTO =
   "I'm Adriel, an Information Systems student who builds AI-powered web and mobile products that solve real, everyday problems, from clean architecture to the last pixel."
 
 const FACTS = [
-  { label: 'Currently', title: 'System Development Intern', detail: 'LLDIKTI Wilayah XVI · Remote' },
+  { label: 'Internship', title: 'System Development Intern', detail: 'LLDIKTI Wilayah XVI · Remote' },
   { label: 'Studying', title: 'Information Systems', detail: 'Klabat University · 2023 – 2027' },
   { label: 'Recognition', title: 'Best Technical Excellence Award', detail: 'Proxo Coris 2026 · Mobile App Development' },
 ]

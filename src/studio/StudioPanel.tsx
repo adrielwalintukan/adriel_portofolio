@@ -57,6 +57,19 @@ function ExperiencePanel() {
           </p>
           <p className="text-xs text-[#8fa0ad]">{item.role}</p>
           <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#a7b0bd]">{item.description}</p>
+          {item.projects?.some((p) => p.contribution) && (
+            <div className="mt-2 space-y-1 text-xs leading-relaxed text-[#a7b0bd]">
+              <h4 className="font-semibold text-white">My contribution</h4>
+              {item.projects.map((p) => p.contribution && (
+                <p key={p.projectId}><strong className="text-[#dbe5ea]">{p.label}</strong> · {p.contribution}</p>
+              ))}
+            </div>
+          )}
+          {item.article && (
+            <a href={item.article.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#7fd6b8] hover:underline">
+              {item.article.label} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
         </li>
       ))}
     </ol>

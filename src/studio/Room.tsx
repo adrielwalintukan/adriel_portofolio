@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
+import { Detail } from './Atelier'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {
   SCREEN_PX,
@@ -51,7 +52,6 @@ const C = {
   dark: '#141b24',
   cream: '#d9d2c2',
   rug: '#6f2531',
-  rugTrim: '#c2a98b',
   accent: '#3fb0b7',
   sofa: '#2c4a4d',
   sofaLight: '#35595b',
@@ -277,6 +277,7 @@ const BOOK_COLORS = [
 const ignoreRaycast = () => {}
 // Material-only bakes from the After Hours .blend. Red stores height; green stores roughness.
 const SURFACE_MAPS = {
+  kilim: { color: true },
   oak: { color: true },
   'oak-data': {},
   desk: { color: true },
@@ -400,9 +401,17 @@ const RoomShell = memo(function RoomShell({ surfaces }: { surfaces: StudioSurfac
       <Box position={[-5.92, 0.06, ROOM.cz]} size={[0.08, 0.12, ROOM.d + 0.2]} color={C.trim} />
 
       {/* rug: pulled up toward the desk and the shelf, clear of the lounge rug on its right */}
-      <Box position={[-1.0, 0.02, -0.35]} size={[4.4, 0.04, 3.8]} color={C.rug} bumpMap={fabric} bumpScale={0.003} />
-      <Box position={[-1.0, 0.045, -0.35]} size={[3.9, 0.01, 3.3]} color={C.rugTrim} bumpMap={fabric} bumpScale={0.003} />
-      <Box position={[-1.0, 0.052, -0.35]} size={[3.5, 0.01, 2.9]} color={C.rug} bumpMap={fabric} bumpScale={0.003} />
+      <Box
+        position={[-1, 0.028, -0.35]}
+        size={[4.4, 0.056, 3.8]}
+        color={surfaces.kilim ? '#ffffff' : C.rug}
+        map={surfaces.kilim}
+        bumpMap={fabric}
+        bumpScale={0.003}
+        roughness={0.94}
+      />
+      <Detail name="Joinery" />
+      <Detail name="Pothos" position={[-5.61, 3.47, -1.72]} />
     </group>
   )
 })
@@ -1792,55 +1801,57 @@ const Plant = memo(function Plant({ position, tall = false }: { position: Vec3; 
   const potR = tall ? 0.3 : 0.25
 
   return (
-    <group position={position}>
-      {/* pot + soil */}
-      <mesh position={[0, potH / 2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[potR, potR * 0.76, potH, 32]} />
-        <meshStandardMaterial color={tall ? '#b5895f' : '#a86f4b'} roughness={0.92} />
-      </mesh>
-      <mesh position={[0, potH + 0.005, 0]} receiveShadow>
-        <cylinderGeometry args={[potR * 0.93, potR * 0.93, 0.05, 32]} />
-        <meshStandardMaterial color="#2b1e15" roughness={1} />
-      </mesh>
-      <mesh position={[0, potH - 0.02, 0]}>
-        <torusGeometry args={[potR * 0.99, 0.022, 12, 48]} />
-        <meshStandardMaterial color={tall ? '#9c7149' : '#8e5b3d'} roughness={0.9} />
-      </mesh>
+    <Detail name="Calathea" position={position} scale={tall ? [1, 1, 1] : [0.71, 0.58, 0.71]}>
+      <group position={position}>
+        {/* pot + soil */}
+        <mesh position={[0, potH / 2, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[potR, potR * 0.76, potH, 32]} />
+          <meshStandardMaterial color={tall ? '#b5895f' : '#a86f4b'} roughness={0.92} />
+        </mesh>
+        <mesh position={[0, potH + 0.005, 0]} receiveShadow>
+          <cylinderGeometry args={[potR * 0.93, potR * 0.93, 0.05, 32]} />
+          <meshStandardMaterial color="#2b1e15" roughness={1} />
+        </mesh>
+        <mesh position={[0, potH - 0.02, 0]}>
+          <torusGeometry args={[potR * 0.99, 0.022, 12, 48]} />
+          <meshStandardMaterial color={tall ? '#9c7149' : '#8e5b3d'} roughness={0.9} />
+        </mesh>
 
-      {leaves.map((leaf, i) => (
-        <group key={i} position={[0, potH, 0]} rotation={[0, leaf.angle, 0]}>
-          <group rotation={[0, 0, leaf.tilt]}>
-            <mesh position={[0, leaf.reach / 2, 0]} castShadow>
-              <cylinderGeometry args={[0.013, 0.019, leaf.reach, 32]} />
-              <meshStandardMaterial color="#2f5c3c" roughness={0.9} />
-            </mesh>
-            <mesh
-              position={[0, leaf.reach, 0.03]}
-              rotation={[0.3, 0, 0]}
-              scale={[1.15, 0.16, 0.66]}
-              castShadow
-            >
-              <sphereGeometry args={[leaf.size, 32, 24]} />
-              <meshStandardMaterial color={leaf.color} roughness={0.7} />
-            </mesh>
-            {leaf.size > 0.18 && (
+        {leaves.map((leaf, i) => (
+          <group key={i} position={[0, potH, 0]} rotation={[0, leaf.angle, 0]}>
+            <group rotation={[0, 0, leaf.tilt]}>
+              <mesh position={[0, leaf.reach / 2, 0]} castShadow>
+                <cylinderGeometry args={[0.013, 0.019, leaf.reach, 32]} />
+                <meshStandardMaterial color="#2f5c3c" roughness={0.9} />
+              </mesh>
               <mesh
-                position={[0, leaf.reach * 0.62, 0.03]}
-                rotation={[0.55, 0, 0]}
-                scale={[0.85, 0.12, 0.5]}
+                position={[0, leaf.reach, 0.03]}
+                rotation={[0.3, 0, 0]}
+                scale={[1.15, 0.16, 0.66]}
                 castShadow
               >
-                <sphereGeometry args={[leaf.size * 0.72, 32, 24]} />
-                <meshStandardMaterial
-                  color={LEAF_COLORS[(i + 1) % LEAF_COLORS.length]}
-                  roughness={0.72}
-                />
+                <sphereGeometry args={[leaf.size, 32, 24]} />
+                <meshStandardMaterial color={leaf.color} roughness={0.7} />
               </mesh>
-            )}
+              {leaf.size > 0.18 && (
+                <mesh
+                  position={[0, leaf.reach * 0.62, 0.03]}
+                  rotation={[0.55, 0, 0]}
+                  scale={[0.85, 0.12, 0.5]}
+                  castShadow
+                >
+                  <sphereGeometry args={[leaf.size * 0.72, 32, 24]} />
+                  <meshStandardMaterial
+                    color={LEAF_COLORS[(i + 1) % LEAF_COLORS.length]}
+                    roughness={0.72}
+                  />
+                </mesh>
+              )}
+            </group>
           </group>
-        </group>
-      ))}
-    </group>
+        ))}
+      </group>
+    </Detail>
   )
 })
 
@@ -1945,10 +1956,12 @@ const Curtains = memo(function Curtains({ animate }: { animate: boolean }) {
             if (g) panels.current[i] = g
           }}
         >
-          <mesh position={[0, -1.4, 0]} castShadow>
-            <boxGeometry args={[0.46, 2.8, 0.05]} />
-            <meshStandardMaterial color="#4b3b33" roughness={1} />
-          </mesh>
+          <Detail name="Drapery">
+            <mesh position={[0, -1.4, 0]} castShadow>
+              <boxGeometry args={[0.46, 2.8, 0.05]} />
+              <meshStandardMaterial color="#4b3b33" roughness={1} />
+            </mesh>
+          </Detail>
         </group>
       ))}
     </group>
@@ -2123,7 +2136,7 @@ const GalleryLight = memo(function GalleryLight({ onHover }: { onHover: LampHove
         position={[0.1, -0.04, 0]}
         width={4.1}
         height={0.14}
-        intensity={on ? 13 : 0}
+        intensity={on ? 18 : 0}
         color="#ffe4c6"
       />
       <Box
@@ -2806,24 +2819,24 @@ const Lounge = memo(function Lounge({
       <group position={[4.35, 0, 2.9]} rotation={[0, Math.PI, 0]}>
         {[-1.03, 1.03].map((x) => (
           <group key={x}>
-            <Box position={[x, 0.5, 0]} size={[0.2, 0.5, 0.92]} color={C.sofa} />
+            <Box position={[x, 0.5, 0]} size={[0.2, 0.5, 0.92]} color={C.sofa} bumpMap={fabric} bumpScale={0.002} />
             <mesh position={[x, 0.78, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
               <cylinderGeometry args={[0.1, 0.1, 0.92, 32]} />
-              <meshStandardMaterial color={C.sofa} roughness={0.92} />
+              <meshStandardMaterial color={C.sofa} bumpMap={fabric} bumpScale={0.002} roughness={0.92} />
             </mesh>
           </group>
         ))}
-        <Box position={[0, 0.3, 0]} size={[2.06, 0.24, 0.9]} color={C.sofa} />
+        <Box position={[0, 0.3, 0]} size={[2.06, 0.24, 0.9]} color={C.sofa} bumpMap={fabric} bumpScale={0.002} />
         {[-0.5, 0.5].map((x) => (
-          <Box key={x} position={[x, 0.47, 0.03]} size={[1.0, 0.16, 0.84]} color={C.sofaLight} />
+          <Box key={x} position={[x, 0.47, 0.03]} size={[1.0, 0.16, 0.84]} color={C.sofaLight} bumpMap={fabric} bumpScale={0.002} />
         ))}
-        <Box position={[0, 0.72, -0.38]} size={[2.06, 0.7, 0.2]} color={C.sofa} />
+        <Box position={[0, 0.72, -0.38]} size={[2.06, 0.7, 0.2]} color={C.sofa} bumpMap={fabric} bumpScale={0.002} />
         {[-0.5, 0.5].map((x) => (
           <Box
             key={x}
             position={[x, 0.68, -0.25]}
             size={[0.98, 0.5, 0.18]}
-            color={C.sofaLight}
+            color={C.sofaLight} bumpMap={fabric} bumpScale={0.002}
             rotation={[-0.12, 0, 0]}
           />
         ))}
@@ -2835,7 +2848,7 @@ const Lounge = memo(function Lounge({
             key={x}
             position={[Number(x), 0.68, -0.08]}
             size={[0.34, 0.34, 0.14]}
-            color={String(color)}
+            color={String(color)} bumpMap={fabric} bumpScale={0.002}
             rotation={[0.2, Number(x) * 0.4, 0.1]}
           />
         ))}
@@ -2877,10 +2890,13 @@ const Lounge = memo(function Lounge({
           color={C.cream}
           rotation={[0, -0.2, 0]}
         />
-        <mesh position={[0.85, 0.52, 0.22]} castShadow>
-          <cylinderGeometry args={[0.06, 0.055, 0.1, 32]} />
-          <meshStandardMaterial color="#2f4d56" roughness={0.6} />
-        </mesh>
+        <Detail name="StillLife" />
+        <Detail name="Coffee">
+          <mesh position={[0.85, 0.52, 0.22]} castShadow>
+            <cylinderGeometry args={[0.06, 0.055, 0.1, 32]} />
+            <meshStandardMaterial color="#2f4d56" roughness={0.6} />
+          </mesh>
+        </Detail>
       </group>
     </group>
   )
@@ -3628,7 +3644,7 @@ const Pendant = memo(function Pendant({ onHover }: { onHover: LampHover }) {
         rotation={[-Math.PI / 2, 0, 0]}
         width={0.84}
         height={0.65}
-        intensity={on ? 17 : 0}
+        intensity={on ? 24 : 0}
         color="#ffe0bd"
       />
     </group>
