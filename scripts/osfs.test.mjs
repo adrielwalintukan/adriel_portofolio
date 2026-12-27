@@ -7,6 +7,19 @@ const projects = PROJECTS.filter((p) => !p.inDevelopment)
 const root = buildFs()
 const names = (f) => f.children.map((c) => c.name)
 
+test('LLDIKTI experience links to both project folders with personal contributions and repository links', () => {
+  const internship = EXPERIENCE_TIMELINE.find((item) => item.role.startsWith('LLDIKTI'))
+  assert.equal(new URL(internship.article.url).hostname, 'lldikti16.kemdiktisaintek.go.id')
+  assert.deepEqual(internship.projects.map((p) => p.label), ['SIMPEG', 'SAKIP'])
+  for (const { projectId, label, contribution } of internship.projects) {
+    const project = projects.find((p) => p.id === projectId)
+    const path = ['Projects', project.title]
+    assert.ok(contribution && resolve(root, [...path, 'README.txt']).text.includes(contribution))
+    assert.equal(resolve(root, [...path, 'Repository.url']).src, `https://github.com/LLDIKTI-XVI-TEAM/${label}`)
+    assert.equal(Boolean(project.privateRepo), label === 'SAKIP')
+  }
+})
+
 test('the root holds the standard folders and about-me.txt', () => {
   for (const n of ['Projects', 'Certificates', 'Pictures', 'Recycle Bin', 'about-me.txt']) assert.ok(names(root).includes(n), n)
 })

@@ -20,7 +20,8 @@ export interface Project {
   title: string
   description: string
   longDescription?: string
-  /** cover image; optional only for in-development projects */
+  contribution?: string
+  /** Optional cover for projects with media. */
   image?: string
   images: string[]
   technologies: string[]
@@ -33,6 +34,7 @@ export interface Project {
   /** 'contain' for a title slide that must not be cropped; screenshots default to a cover crop */
   imageFit?: 'cover' | 'contain'
   repoUrl?: string
+  privateRepo?: boolean
   /** live site, for a web app */
   liveUrl?: string
   /** APK, for a mobile app: the card opens a download panel, so pair it with the size and QR below */
@@ -42,6 +44,9 @@ export interface Project {
   /** listed with a "coming soon" placeholder: no media, not clickable, not counted */
   inDevelopment?: boolean
 }
+
+const simpegContribution = 'I built employee forms and a dashboard for department heads, added PDF exports for leave reports, and made repeated imports safe from duplicate records. I also reviewed 80 pull requests.'
+const sakipContribution = 'I linked activities to action plans, built itemized budgets, and added checks for supporting documents. I also let reviewers reopen specific records for corrections and notify the people responsible.'
 
 export const PROJECTS: Project[] = [
   {
@@ -149,7 +154,20 @@ export const PROJECTS: Project[] = [
     featured: false,
   },
   {
+    id: 'simpeg_lldikti16',
+    title: 'SIMPEG LLDIKTI XVI',
+    description: 'An internal HR system where staff can update employee records, track leave, and see upcoming promotions and salary increases.',
+    contribution: simpegContribution,
+    repoUrl: 'https://github.com/LLDIKTI-XVI-TEAM/SIMPEG',
+    images: [],
+    technologies: ['Laravel', 'Blade', 'PostgreSQL', 'Tailwind CSS', 'Vite'],
+    category: 'Fullstack / Web App',
+  },
+  {
     id: 'sakip_lldikti16',
+    contribution: sakipContribution,
+    repoUrl: 'https://github.com/LLDIKTI-XVI-TEAM/SAKIP',
+    privateRepo: true,
     title: 'SAKIP LLDIKTI XVI',
     description:
       'Internal accountability system for LLDIKTI Wilayah XVI: annual action plans, activity records and indicator measurements, each moving from draft through verification to sign-off.',
@@ -357,30 +375,37 @@ export interface TimelineItem {
   technologies?: string[]
   /** organisation logo shown beside the title */
   logo?: string
+  article?: { label: string; url: string }
   /** sub-entries (e.g. campus organisations under the university they run at) */
   children?: TimelineItem[]
-  /** shown behind a "See project" dropdown; an entry without a projectId is listed but not clickable */
-  projects?: { label: string; projectId?: string }[]
+  projects?: { label: string; projectId: string; contribution?: string }[]
 }
 
 export const EXPERIENCE_TIMELINE: TimelineItem[] = [
   {
     id: 'exp-new-1',
-    year: 'Jun 2026 — Present',
+    year: 'Jun — Dec 2026',
     title: 'System Development Intern',
     role: 'LLDIKTI Wilayah XVI (Remote)',
     logo: '/logo-experience/lldikti16.webp',
-    description: 'Developing and engineering enterprise information systems utilizing Laravel, Blade, Vite, and PostgreSQL architectures.',
+    description: 'I worked with four other interns from Klabat University to build two internal web apps for LLDIKTI’s HR and performance reporting teams.',
+    article: {
+      label: 'LLDIKTI article',
+      url: 'https://lldikti16.kemdiktisaintek.go.id/2026/12/mahasiswa-universitas-klabat-hasilkan-dua-aplikasi-kepegawaian-dan-kinerja-lldikti-xvi/',
+    },
     category: 'Experience',
-    technologies: ['Laravel', 'Blade', 'Vite', 'PostgreSQL'],
-    projects: [{ label: 'SIMPEG' }, { label: 'SAKIP', projectId: 'sakip_lldikti16' }],
+    technologies: ['Laravel', 'Blade', 'React', 'TypeScript', 'PostgreSQL'],
+    projects: [
+      { label: 'SIMPEG', projectId: 'simpeg_lldikti16', contribution: simpegContribution },
+      { label: 'SAKIP', projectId: 'sakip_lldikti16', contribution: sakipContribution },
+    ],
   },
   {
     id: 'exp-new-2',
     year: 'Jan 2025 — Present',
     title: 'Freelance Mobile & Web Developer',
     role: 'Self-employed (Remote)',
-    logo: '/logo-experience/freelance.svg',
+    logo: '/logo-experience/freelance.jpg',
     description: 'Delivering end-to-end web development solutions for clients, focusing on responsive design, performance, and clean code. Responsible for gathering requirements, translating mockups into functional web applications, and ensuring smooth deployment.',
     category: 'Experience',
     // the stack of the client projects listed below

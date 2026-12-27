@@ -26,6 +26,7 @@ export const readmeOf = (p: Project) =>
     `${p.category}`,
     '',
     p.longDescription ?? p.description,
+    ...(p.contribution ? ['', 'My contribution', p.contribution] : []),
     '',
     `Technologies: ${p.technologies.join(', ')}`,
   ].join('\n')
@@ -75,7 +76,7 @@ export const buildFs = (): FsFolder => {
           'Adriel Walintukan',
           CONTACT_INFO.city,
           '',
-          `Now: ${latest.title}, ${latest.role} (${latest.year})`,
+          `Experience: ${latest.title}, ${latest.role} (${latest.year})`,
           `Stack: ${SKILLS_DATA.map((s) => s.category).join(' | ')}`,
           '',
           CONTACT_INFO.availability,

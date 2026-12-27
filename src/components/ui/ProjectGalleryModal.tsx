@@ -79,6 +79,18 @@ export const ProjectGalleryModal = memo(function ProjectGalleryModal({
 
   if (!project) return null
 
+  const repoLink = project.repoUrl && (
+    <a
+      href={project.repoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-2 rounded-lg border border-border-hover px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent sm:text-sm"
+    >
+      <FiGithub className="h-4 w-4" aria-hidden="true" />
+      {project.privateRepo ? 'GitHub (private)' : 'View on GitHub'}
+    </a>
+  )
+
   // Framer motion variants for smooth slide transitions
   const slideVariants: Variants = {
     enter: (dir: 'left' | 'right') => ({
@@ -127,7 +139,7 @@ export const ProjectGalleryModal = memo(function ProjectGalleryModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className={`relative z-10 flex h-full max-h-[92svh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border shadow-glow-xl ${glass ? 'border-white/40 bg-surface/78 backdrop-blur-2xl backdrop-saturate-150' : 'glass-strong border-border/50 bg-surface/60'}`}
+          className={`relative z-10 flex max-h-[92svh] w-full ${totalImages ? 'h-full max-w-6xl' : 'max-w-2xl'} flex-col overflow-hidden rounded-2xl sm:rounded-3xl border shadow-glow-xl ${glass ? 'border-white/40 bg-surface/78 backdrop-blur-2xl backdrop-saturate-150' : 'glass-strong border-border/50 bg-surface/60'}`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header Metadata Bar */}
@@ -153,8 +165,8 @@ export const ProjectGalleryModal = memo(function ProjectGalleryModal({
           </div>
 
           {/* Main media viewport */}
-          <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-background/40 p-2 sm:p-4">
-            {totalImages > 0 ? (
+          {totalImages > 0 && (
+            <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-background/40 p-2 sm:p-4">
               <AnimatePresence initial={false} custom={direction} mode="wait">
                 <motion.div
                   key={currentIndex}
@@ -200,40 +212,47 @@ export const ProjectGalleryModal = memo(function ProjectGalleryModal({
                   )}
                 </motion.div>
               </AnimatePresence>
-            ) : (
-              <div className="text-sm text-foreground-muted">No images available</div>
-            )}
 
-            {/* Navigation arrows (all screen sizes) */}
-            {totalImages > 1 && (
-              <>
-                <button
-                  onClick={handlePrev}
-                  className="absolute left-3 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full border border-border/40 bg-surface/70 p-3 text-foreground backdrop-blur-md transition-all duration-300 hover:border-accent/50 hover:bg-accent/20 hover:text-accent hover:shadow-glow"
-                  aria-label="Previous Image"
-                >
-                  <FiChevronLeft className="h-6 w-6" />
-                </button>
-                <button
-                  onClick={handleNext}
-                  className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full border border-border/40 bg-surface/70 p-3 text-foreground backdrop-blur-md transition-all duration-300 hover:border-accent/50 hover:bg-accent/20 hover:text-accent hover:shadow-glow"
-                  aria-label="Next Image"
-                >
-                  <FiChevronRight className="h-6 w-6" />
-                </button>
-              </>
-            )}
+              {/* Navigation arrows (all screen sizes) */}
+              {totalImages > 1 && (
+                <>
+                  <button
+                    onClick={handlePrev}
+                    className="absolute left-3 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full border border-border/40 bg-surface/70 p-3 text-foreground backdrop-blur-md transition-all duration-300 hover:border-accent/50 hover:bg-accent/20 hover:text-accent hover:shadow-glow"
+                    aria-label="Previous Image"
+                  >
+                    <FiChevronLeft className="h-6 w-6" />
+                  </button>
+                  <button
+                    onClick={handleNext}
+                    className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full border border-border/40 bg-surface/70 p-3 text-foreground backdrop-blur-md transition-all duration-300 hover:border-accent/50 hover:bg-accent/20 hover:text-accent hover:shadow-glow"
+                    aria-label="Next Image"
+                  >
+                    <FiChevronRight className="h-6 w-6" />
+                  </button>
+                </>
+              )}
 
-            {/* Floating Image Counter Badge */}
-            {totalImages > 1 && (
-              <div className="absolute bottom-3 right-3 rounded-full border border-border/40 bg-surface/80 px-3 py-1 text-xs font-medium tracking-widest text-foreground backdrop-blur-md sm:bottom-4 sm:right-4">
-                {currentIndex + 1} / {totalImages}
-              </div>
-            )}
-          </div>
+              {/* Floating Image Counter Badge */}
+              {totalImages > 1 && (
+                <div className="absolute bottom-3 right-3 rounded-full border border-border/40 bg-surface/80 px-3 py-1 text-xs font-medium tracking-widest text-foreground backdrop-blur-md sm:bottom-4 sm:right-4">
+                  {currentIndex + 1} / {totalImages}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Bottom Project Description & Technologies */}
-          <div className="flex flex-col gap-3 border-t border-border/40 bg-surface/30 p-4 sm:p-6 backdrop-blur-md overflow-y-auto max-h-[30svh]">
+          <div className={`flex flex-col gap-3 border-t border-border/40 bg-surface/30 p-4 sm:p-6 backdrop-blur-md overflow-y-auto ${totalImages ? 'max-h-[30svh]' : ''}`}>
+            {project.contribution && (
+              <div className="text-sm leading-relaxed text-foreground-muted">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-semibold text-foreground">My contribution</h4>
+                  {repoLink}
+                </div>
+                <p>{project.contribution}</p>
+              </div>
+            )}
             <p className="text-xs leading-relaxed text-foreground-subtle sm:text-sm md:text-base">
               {project.longDescription || project.description}
             </p>
@@ -242,20 +261,10 @@ export const ProjectGalleryModal = memo(function ProjectGalleryModal({
               {project.technologies.map((tech) => (
                 <TechBadge key={tech} name={tech} />
               ))}
-              {(project.liveUrl || project.downloadUrl || project.repoUrl) && (
+              {(project.liveUrl || project.downloadUrl || (project.repoUrl && !project.contribution)) && (
                 <div className="ml-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <ProjectLink project={project} compact />
-                  {project.repoUrl && (
-                    <a
-                      href={project.repoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-2 rounded-lg border border-border-hover px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent sm:text-sm"
-                    >
-                      <FiGithub className="h-4 w-4" />
-                      View code
-                    </a>
-                  )}
+                  {!project.contribution && repoLink}
                 </div>
               )}
             </div>

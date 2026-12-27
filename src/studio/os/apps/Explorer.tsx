@@ -29,7 +29,8 @@ export function Explorer({ win, ctx }: AppProps) {
   const projectId = folder.projectId
   // a project's demo gets a wide "Watch demo" card on top: it is the quickest way in
   const demo = projectId ? folder.children.find((n) => n.type === 'file' && (n.kind === 'video' || n.kind === 'youtube')) : undefined
-  const poster = demo && PROJECTS.find((p) => p.id === projectId)?.image
+  const project = projectId ? PROJECTS.find((p) => p.id === projectId) : undefined
+  const poster = project?.image
 
   return (
     <div className="flex h-full bg-[#0d1522] text-[#dbe5ea]">
@@ -69,6 +70,17 @@ export function Explorer({ win, ctx }: AppProps) {
           )}
         </div>
         <div className="grid flex-1 auto-rows-min grid-cols-4 content-start gap-1 overflow-auto p-2">
+          {project?.contribution && project.repoUrl && (
+            <a
+              href={project.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="col-span-4 mb-1 inline-flex w-fit items-center gap-1.5 rounded-md border border-[#3fb0b7]/50 px-2.5 py-1.5 text-xs text-[#7fd6b8] hover:bg-[#3fb0b7]/15"
+            >
+              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {project.privateRepo ? 'GitHub (private)' : 'View on GitHub'}
+            </a>
+          )}
           {folder.children.length === 0 && <p className="col-span-4 p-2 text-sm text-[#8fa0ad]">This folder is empty.</p>}
           {demo && (
             <button
